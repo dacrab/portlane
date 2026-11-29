@@ -1,9 +1,11 @@
 <script lang="ts">
 import '../app.css'
+import { injectAnalytics } from '@vercel/analytics/sveltekit'
 import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit'
 import { Toaster } from 'svelte-sonner'
 
 let { children } = $props()
+injectAnalytics()
 injectSpeedInsights()
 </script>
 
