@@ -1,8 +1,10 @@
 <script lang="ts">
 import '../app.css'
+import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit'
 import { Toaster } from 'svelte-sonner'
 
 let { children } = $props()
+injectSpeedInsights()
 </script>
 
 <svelte:head>
