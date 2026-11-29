@@ -11,7 +11,7 @@ export default defineConfig({
 		sentrySvelteKit({ autoUploadSourceMaps: Boolean(process.env.VERCEL) }),
 		sveltekit({
 			preprocess: vitePreprocess(),
-			adapter: adapter({ regions: ['iad1'] }),
+			adapter: adapter({ regions: ['iad1'], runtime: 'nodejs24.x' }),
 		}),
 	],
 	server: { port: 3000 },
