@@ -1,4 +1,11 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["github>dacrab/renovate-config"]
+	"extends": ["github>dacrab/renovate-config"],
+	"packageRules": [
+		{
+			"description": "Biome 2.6 reformats union types (src/lib/domain/status.ts) and wants a config migration; hold below 2.6 until an intentional upgrade (biome migrate + format)",
+			"matchPackageNames": ["@biomejs/biome"],
+			"allowedVersions": "<2.6.0"
+		}
+	]
 }
