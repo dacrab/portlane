@@ -1,12 +1,12 @@
 import { fail } from '@sveltejs/kit'
 import { hashPassword } from 'better-auth/crypto'
-import { and, eq, max } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { MAX_FILE_SIZE } from '#lib/constants.js'
 import type { ProjectStatus } from '#lib/domain/status.js'
-import { DB_ERROR } from '#lib/server/action.js'
 import { sendPasswordSetupEmail } from '#lib/server/auth.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
+import { dbError } from '#lib/server/db-errors.js'
 import { isDemoMode } from '#lib/server/demo.js'
 import { formFile } from '#lib/server/form.js'
 import { deleteObjects, putObject } from '#lib/server/storage.js'
@@ -49,27 +49,20 @@ export async function addComment(
 }
 
 export async function addMilestone(projectId: string, name: string) {
-	const db = useDb()
-	const [row] = await db
-		.select({ highest: max(schema.milestones.position) })
-		.from(schema.milestones)
-		.where(eq(schema.milestones.projectId, projectId))
-
-	await db.insert(schema.milestones).values({
-		projectId,
-		name,
-		position: (row?.highest ?? -1) + 1,
-	})
+	// shortcut: concurrent adds for one project can collide on the unique position and return 409; add retry if that becomes common
+	await useDb().execute(sql`
+		INSERT INTO milestone (id, project_id, name, position)
+		SELECT ${crypto.randomUUID()}, ${projectId}, ${name},
+			COALESCE(MAX(position), -1) + 1
+		FROM milestone
+		WHERE project_id = ${projectId}
+	`)
 }
 
-export async function toggleMilestone(
-	projectId: string,
-	milestoneId: string,
-	completed: boolean,
-) {
+export async function toggleMilestone(projectId: string, milestoneId: string) {
 	await useDb()
 		.update(schema.milestones)
-		.set({ completed: !completed })
+		.set({ completed: sql`NOT ${schema.milestones.completed}` })
 		.where(
 			and(
 				eq(schema.milestones.id, milestoneId),
@@ -95,7 +88,7 @@ export async function saveProjectNote(projectId: string, body: string) {
 		.values({ projectId, body })
 		.onConflictDoUpdate({
 			target: schema.projectNotes.projectId,
-			set: { body, updatedAt: new Date().toISOString() },
+			set: { body },
 		})
 }
 
@@ -228,28 +221,25 @@ export async function handleUploadFileAction(
 			const status = e.code === 'too_large' ? 413 : 415
 			return fail(status, { error: e.message })
 		}
-		return fail(500, { error: DB_ERROR })
+		const { status, message } = dbError(e)
+		return fail(status, { error: message })
 	}
 	return
 }
 
 export async function deleteProjectFile(projectId: string, fileId: string) {
-	const db = useDb()
-	const [file] = await db
-		.select({ storagePath: schema.files.storagePath })
-		.from(schema.files)
+	const [file] = await useDb()
+		.delete(schema.files)
 		.where(
 			and(eq(schema.files.id, fileId), eq(schema.files.projectId, projectId)),
 		)
-		.limit(1)
+		.returning({ storagePath: schema.files.storagePath })
 
 	if (!file) return false
 
 	try {
 		await deleteObjects([file.storagePath])
 	} catch {}
-
-	await db.delete(schema.files).where(eq(schema.files.id, fileId))
 	return true
 }
 
@@ -270,26 +260,27 @@ export async function inviteClientByEmail(
 ): Promise<string | undefined> {
 	const db = useDb()
 
-	const [existing] = await db
-		.select({ id: schema.users.id })
-		.from(schema.users)
-		.where(eq(schema.users.email, email))
-		.limit(1)
+	const [created] = await db
+		.insert(schema.users)
+		.values({
+			email,
+			name: nameFromEmail(email),
+			role: 'client',
+			emailVerified: true,
+		})
+		.onConflictDoNothing({ target: schema.users.email })
+		.returning({ id: schema.users.id })
 
-	let clientId = existing?.id
+	let clientId = created?.id
 	if (!clientId) {
-		const [user] = await db
-			.insert(schema.users)
-			.values({
-				email,
-				name: nameFromEmail(email),
-				role: 'client',
-				emailVerified: true,
-			})
-			.returning({ id: schema.users.id })
-		if (!user) throw new Error('Failed to create user')
-		clientId = user.id
+		const [existing] = await db
+			.select({ id: schema.users.id })
+			.from(schema.users)
+			.where(eq(schema.users.email, email))
+			.limit(1)
+		clientId = existing?.id
 	}
+	if (!clientId) throw new Error('Failed to create user')
 
 	await db
 		.insert(schema.projectClients)

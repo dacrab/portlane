@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit'
 import { isValidISODate } from '#lib/domain/format.js'
 import { isInvoiceStatus } from '#lib/domain/status.js'
-import { authed, DB_ERROR } from '#lib/server/action.js'
+import { authed } from '#lib/server/action.js'
+import { dbError } from '#lib/server/db-errors.js'
 import { num, str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import {
@@ -34,9 +35,12 @@ export const actions = {
 		const amount = num(form, 'amount', Number.NaN)
 		const dueDate = str(form, 'due_date') || null
 
-		if (!(projectId && clientId) || Number.isNaN(amount))
+		if (!(projectId && clientId && Number.isFinite(amount)))
 			return fail(400, { error: 'Missing fields' })
 		if (amount <= 0) return fail(400, { error: 'Amount must be positive' })
+		const amountCents = Math.round(amount * 100)
+		if (!Number.isSafeInteger(amountCents) || amountCents <= 0)
+			return fail(400, { error: 'Amount must be at least 0.01' })
 		if (dueDate && !isValidISODate(dueDate))
 			return fail(400, { error: 'Invalid due date' })
 
@@ -50,11 +54,12 @@ export const actions = {
 				projectId,
 				clientId,
 				freelancerId: user.userId,
-				amountCents: Math.round(amount * 100),
+				amountCents,
 				dueDate,
 			})
-		} catch {
-			return fail(500, { error: DB_ERROR })
+		} catch (e) {
+			const { status, message } = dbError(e)
+			return fail(status, { error: message })
 		}
 		return
 	}),

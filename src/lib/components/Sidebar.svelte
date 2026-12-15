@@ -4,6 +4,7 @@ import IconSignOutRegular from 'phosphor-icons-svelte/IconSignOutRegular.svelte'
 import IconSunRegular from 'phosphor-icons-svelte/IconSunRegular.svelte'
 import { onMount } from 'svelte'
 import { authClient } from '#lib/auth-client.js'
+import type { UserRole } from '#lib/domain/types.js'
 import { navItems } from '#lib/nav.js'
 import Logo from '#lib/ui/Logo.svelte'
 import { goto } from '$app/navigation'
@@ -13,7 +14,7 @@ let {
 	user,
 	unreadComments = 0,
 }: {
-	user: { userId: string; email: string; role: string } | null
+	user: { userId: string; email: string; role: UserRole } | null
 	unreadComments?: number
 } = $props()
 

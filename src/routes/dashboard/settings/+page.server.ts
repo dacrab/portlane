@@ -1,8 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit'
 import { APIError } from 'better-auth/api'
 import { PASSWORD_MIN_LENGTH } from '#lib/constants.js'
-import { authed, DB_ERROR } from '#lib/server/action.js'
+import { authed } from '#lib/server/action.js'
 import { getAuth } from '#lib/server/auth.js'
+import { dbError } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import {
@@ -24,8 +25,9 @@ export const actions = {
 		if (!name) return fail(400, { profile_error: 'Name is required' })
 		try {
 			await updateUserName(user.userId, name)
-		} catch {
-			return fail(500, { profile_error: DB_ERROR })
+		} catch (e) {
+			const { status, message } = dbError(e)
+			return fail(status, { profile_error: message })
 		}
 		return { profile_saved: true }
 	}),
@@ -64,8 +66,9 @@ export const actions = {
 		try {
 			await getAuth().api.signOut({ headers: event.request.headers })
 			await deleteUserAccount(user.userId)
-		} catch {
-			return fail(500, { profile_error: DB_ERROR })
+		} catch (e) {
+			const { status, message } = dbError(e)
+			return fail(status, { profile_error: message })
 		}
 		redirect(303, '/')
 	}),

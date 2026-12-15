@@ -1,7 +1,7 @@
 <script lang="ts">
 import IconTrashRegular from 'phosphor-icons-svelte/IconTrashRegular.svelte'
 import { toast } from 'svelte-sonner'
-import { asRecord } from '#lib/records.js'
+import { stringField } from '#lib/records.js'
 import { confirmDeleteFromEvent } from '#lib/ui/confirm.js'
 import IconButton from '#lib/ui/IconButton.svelte'
 import { enhance } from '$app/forms'
@@ -31,8 +31,7 @@ let {
 			return
 		}
 		if (result.type === 'failure') {
-			const error = asRecord(result.data)?.['error']
-			toast.error(typeof error === 'string' ? error : 'Delete failed')
+			toast.error(stringField(result.data, 'error') ?? 'Delete failed')
 		} else if (result.type === 'error') {
 			toast.error('Something went wrong')
 		}

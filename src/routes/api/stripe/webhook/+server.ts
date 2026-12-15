@@ -1,8 +1,9 @@
 import { error } from '@sveltejs/kit'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import Stripe from 'stripe'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
+import { pgErrorCode } from '#lib/server/db-errors.js'
 import { extractPaidSession } from '#lib/server/stripe-webhook.js'
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from '$app/env/private'
 import type { RequestHandler } from './$types'
@@ -32,6 +33,39 @@ export const POST: RequestHandler = async ({ request }) => {
 	if (!paid) return new Response('ok')
 
 	const db = useDb()
+	try {
+		const [updated] = await db
+			.update(schema.invoices)
+			.set({
+				status: 'paid',
+				stripeSessionId: paid.sessionId,
+				stripePaymentIntentId: paid.paymentIntent,
+			})
+			.where(
+				and(
+					eq(schema.invoices.id, paid.invoiceId),
+					eq(schema.invoices.amountCents, paid.amountTotal),
+					eq(schema.invoices.currency, paid.currency),
+				),
+			)
+			.returning({ id: schema.invoices.id })
+
+		if (updated) return new Response('ok')
+	} catch (e) {
+		if (pgErrorCode(e) === '23505') {
+			// biome-ignore lint/suspicious/noConsole: duplicate payment metadata surfaces in server logs
+			console.error(
+				'[stripe-webhook] paid session is already attached to another invoice',
+				{
+					sessionId: paid.sessionId,
+					invoiceId: paid.invoiceId,
+				},
+			)
+			return new Response('ok')
+		}
+		throw e
+	}
+
 	const [invoice] = await db
 		.select({
 			amountCents: schema.invoices.amountCents,
@@ -41,34 +75,17 @@ export const POST: RequestHandler = async ({ request }) => {
 		.where(eq(schema.invoices.id, paid.invoiceId))
 		.limit(1)
 
-	if (
-		!invoice ||
-		invoice.amountCents !== paid.amountTotal ||
-		invoice.currency !== paid.currency
-	) {
-		// biome-ignore lint/suspicious/noConsole: payment/invoice mismatch surfaces in server logs
-		console.error(
-			'[stripe-webhook] paid session does not match its invoice — manual review required',
-			{
-				sessionId: paid.sessionId,
-				invoiceId: paid.invoiceId,
-				paidCents: paid.amountTotal,
-				invoiceCents: invoice?.amountCents ?? null,
-				paidCurrency: paid.currency,
-				invoiceCurrency: invoice?.currency ?? null,
-			},
-		)
-		return new Response('ok')
-	}
-
-	await db
-		.update(schema.invoices)
-		.set({
-			status: 'paid',
-			stripeSessionId: paid.sessionId,
-			stripePaymentIntentId: paid.paymentIntent,
-		})
-		.where(eq(schema.invoices.id, paid.invoiceId))
-
+	// biome-ignore lint/suspicious/noConsole: payment/invoice mismatch surfaces in server logs
+	console.error(
+		'[stripe-webhook] paid session does not match its invoice — manual review required',
+		{
+			sessionId: paid.sessionId,
+			invoiceId: paid.invoiceId,
+			paidCents: paid.amountTotal,
+			invoiceCents: invoice?.amountCents ?? null,
+			paidCurrency: paid.currency,
+			invoiceCurrency: invoice?.currency ?? null,
+		},
+	)
 	return new Response('ok')
 }

@@ -1,5 +1,5 @@
 {
-	"id": "0425ac4e-f8a2-47b2-b9c9-df0ed6394920",
+	"id": "43b7a12d-e0ad-4d79-aeb9-0eee8654d75b",
 	"prevId": "00000000-0000-0000-0000-000000000000",
 	"version": "7",
 	"dialect": "postgresql",
@@ -104,6 +104,27 @@
 					"concurrently": false,
 					"method": "btree",
 					"with": {}
+				},
+				"account_provider_account_unique": {
+					"name": "account_provider_account_unique",
+					"columns": [
+						{
+							"expression": "provider_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "account_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -160,11 +181,32 @@
 				}
 			},
 			"indexes": {
-				"idx_comment_project": {
-					"name": "idx_comment_project",
+				"idx_comment_project_created": {
+					"name": "idx_comment_project_created",
 					"columns": [
 						{
 							"expression": "project_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_comment_author": {
+					"name": "idx_comment_author",
+					"columns": [
+						{
+							"expression": "author_id",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -199,7 +241,12 @@
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
 			"policies": {},
-			"checkConstraints": {},
+			"checkConstraints": {
+				"comment_body_check": {
+					"name": "comment_body_check",
+					"value": "length(btrim(\"comment\".\"body\")) > 0"
+				}
+			},
 			"isRLSEnabled": false
 		},
 		"public.file": {
@@ -251,11 +298,32 @@
 				}
 			},
 			"indexes": {
-				"idx_file_project": {
-					"name": "idx_file_project",
+				"idx_file_project_created": {
+					"name": "idx_file_project_created",
 					"columns": [
 						{
 							"expression": "project_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_file_uploaded_by": {
+					"name": "idx_file_uploaded_by",
+					"columns": [
+						{
+							"expression": "uploaded_by",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -290,7 +358,12 @@
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
 			"policies": {},
-			"checkConstraints": {},
+			"checkConstraints": {
+				"file_size_bytes_check": {
+					"name": "file_size_bytes_check",
+					"value": "\"file\".\"size_bytes\" IS NULL OR (\"file\".\"size_bytes\" >= 0 AND \"file\".\"size_bytes\" <= 104857600)"
+				}
+			},
 			"isRLSEnabled": false
 		},
 		"public.invoice": {
@@ -374,26 +447,49 @@
 				}
 			},
 			"indexes": {
-				"idx_invoice_freelancer": {
-					"name": "idx_invoice_freelancer",
+				"invoice_stripe_session_unique": {
+					"name": "invoice_stripe_session_unique",
+					"columns": [
+						{
+							"expression": "stripe_session_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"where": "\"invoice\".\"stripe_session_id\" IS NOT NULL",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"invoice_stripe_payment_intent_unique": {
+					"name": "invoice_stripe_payment_intent_unique",
+					"columns": [
+						{
+							"expression": "stripe_payment_intent_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"where": "\"invoice\".\"stripe_payment_intent_id\" IS NOT NULL",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_invoice_freelancer_created": {
+					"name": "idx_invoice_freelancer_created",
 					"columns": [
 						{
 							"expression": "freelancer_id",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
-						}
-					],
-					"isUnique": false,
-					"concurrently": false,
-					"method": "btree",
-					"with": {}
-				},
-				"idx_invoice_client": {
-					"name": "idx_invoice_client",
-					"columns": [
+						},
 						{
-							"expression": "client_id",
+							"expression": "created_at",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -403,18 +499,79 @@
 					"concurrently": false,
 					"method": "btree",
 					"with": {}
+				},
+				"idx_invoice_client_created": {
+					"name": "idx_invoice_client_created",
+					"columns": [
+						{
+							"expression": "client_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_invoice_project_client_created": {
+					"name": "idx_invoice_project_client_created",
+					"columns": [
+						{
+							"expression": "project_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "client_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_invoice_reminders": {
+					"name": "idx_invoice_reminders",
+					"columns": [
+						{
+							"expression": "due_date",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "last_reminder_sent_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"where": "\"invoice\".\"status\" IN ('sent', 'overdue') AND \"invoice\".\"due_date\" IS NOT NULL",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
-				"invoice_project_id_project_id_fk": {
-					"name": "invoice_project_id_project_id_fk",
-					"tableFrom": "invoice",
-					"tableTo": "project",
-					"columnsFrom": ["project_id"],
-					"columnsTo": ["id"],
-					"onDelete": "cascade",
-					"onUpdate": "no action"
-				},
 				"invoice_freelancer_id_user_id_fk": {
 					"name": "invoice_freelancer_id_user_id_fk",
 					"tableFrom": "invoice",
@@ -432,6 +589,15 @@
 					"columnsTo": ["id"],
 					"onDelete": "no action",
 					"onUpdate": "no action"
+				},
+				"invoice_project_freelancer_fk": {
+					"name": "invoice_project_freelancer_fk",
+					"tableFrom": "invoice",
+					"tableTo": "project",
+					"columnsFrom": ["project_id", "freelancer_id"],
+					"columnsTo": ["id", "freelancer_id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
@@ -445,6 +611,10 @@
 				"invoice_status_check": {
 					"name": "invoice_status_check",
 					"value": "\"invoice\".\"status\" IN ('draft', 'sent', 'paid', 'overdue')"
+				},
+				"invoice_currency_check": {
+					"name": "invoice_currency_check",
+					"value": "\"invoice\".\"currency\" ~ '^[a-z]{3}$'"
 				}
 			},
 			"isRLSEnabled": false
@@ -494,17 +664,23 @@
 				}
 			},
 			"indexes": {
-				"idx_milestone_project": {
-					"name": "idx_milestone_project",
+				"milestone_project_position_unique": {
+					"name": "milestone_project_position_unique",
 					"columns": [
 						{
 							"expression": "project_id",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
+						},
+						{
+							"expression": "position",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
 						}
 					],
-					"isUnique": false,
+					"isUnique": true,
 					"concurrently": false,
 					"method": "btree",
 					"with": {}
@@ -524,7 +700,16 @@
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
 			"policies": {},
-			"checkConstraints": {},
+			"checkConstraints": {
+				"milestone_name_check": {
+					"name": "milestone_name_check",
+					"value": "length(btrim(\"milestone\".\"name\")) > 0"
+				},
+				"milestone_position_check": {
+					"name": "milestone_position_check",
+					"value": "\"milestone\".\"position\" >= 0"
+				}
+			},
 			"isRLSEnabled": false
 		},
 		"public.project_client": {
@@ -696,11 +881,17 @@
 				}
 			},
 			"indexes": {
-				"idx_project_freelancer": {
-					"name": "idx_project_freelancer",
+				"idx_project_freelancer_created": {
+					"name": "idx_project_freelancer_created",
 					"columns": [
 						{
 							"expression": "freelancer_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -724,12 +915,22 @@
 				}
 			},
 			"compositePrimaryKeys": {},
-			"uniqueConstraints": {},
+			"uniqueConstraints": {
+				"project_id_freelancer_unique": {
+					"name": "project_id_freelancer_unique",
+					"nullsNotDistinct": false,
+					"columns": ["id", "freelancer_id"]
+				}
+			},
 			"policies": {},
 			"checkConstraints": {
 				"project_status_check": {
 					"name": "project_status_check",
 					"value": "\"project\".\"status\" IN ('planning', 'in_progress', 'review', 'completed', 'archived')"
+				},
+				"project_name_check": {
+					"name": "project_name_check",
+					"value": "length(btrim(\"project\".\"name\")) > 0"
 				}
 			},
 			"isRLSEnabled": false
@@ -774,7 +975,16 @@
 				}
 			},
 			"policies": {},
-			"checkConstraints": {},
+			"checkConstraints": {
+				"rate_limit_count_check": {
+					"name": "rate_limit_count_check",
+					"value": "\"rate_limit\".\"count\" >= 0"
+				},
+				"rate_limit_last_request_check": {
+					"name": "rate_limit_last_request_check",
+					"value": "\"rate_limit\".\"last_request\" >= 0"
+				}
+			},
 			"isRLSEnabled": false
 		},
 		"public.session": {
@@ -922,11 +1132,32 @@
 				}
 			},
 			"indexes": {
-				"idx_time_entry_project": {
-					"name": "idx_time_entry_project",
+				"idx_time_entry_project_logged": {
+					"name": "idx_time_entry_project_logged",
 					"columns": [
 						{
 							"expression": "project_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "logged_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"idx_time_entry_user": {
+					"name": "idx_time_entry_user",
+					"columns": [
+						{
+							"expression": "user_id",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -1047,6 +1278,10 @@
 				"user_role_check": {
 					"name": "user_role_check",
 					"value": "\"user\".\"role\" IN ('freelancer', 'client')"
+				},
+				"user_name_check": {
+					"name": "user_name_check",
+					"value": "length(btrim(\"user\".\"name\")) > 0"
 				}
 			},
 			"isRLSEnabled": false

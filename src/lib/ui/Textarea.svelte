@@ -1,12 +1,13 @@
 <script lang="ts">
+import type { HTMLTextareaAttributes } from 'svelte/elements'
+
 let {
 	value = $bindable(''),
 	class: className = '',
 	...rest
-}: {
+}: Omit<HTMLTextareaAttributes, 'value' | 'class'> & {
 	value?: string
 	class?: string
-	[key: string]: unknown
 } = $props()
 
 const cls = $derived(

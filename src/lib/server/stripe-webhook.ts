@@ -1,4 +1,5 @@
 import type Stripe from 'stripe'
+import { isRecord } from '#lib/records.js'
 
 interface PaidSession {
 	invoiceId: string
@@ -10,23 +11,31 @@ interface PaidSession {
 
 export function extractPaidSession(event: Stripe.Event): PaidSession | null {
 	if (event.type !== 'checkout.session.completed') return null
-	const session = event.data.object
-	if (session.payment_status !== 'paid') return null
+	const session: unknown = event.data.object
+	if (!isRecord(session)) return null
+	if (session['payment_status'] !== 'paid') return null
+
+	const invoiceId = session['client_reference_id']
+	const amountTotal = session['amount_total']
+	const currency = session['currency']
 	if (
-		!session.client_reference_id ||
-		session.amount_total == null ||
-		!session.currency
+		typeof invoiceId !== 'string' ||
+		!invoiceId ||
+		typeof amountTotal !== 'number' ||
+		!Number.isSafeInteger(amountTotal) ||
+		typeof currency !== 'string' ||
+		!currency
 	) {
 		return null
 	}
+
+	const sessionId = session['id']
+	const paymentIntent = session['payment_intent']
 	return {
-		invoiceId: session.client_reference_id,
-		sessionId: session.id ?? null,
-		paymentIntent:
-			typeof session.payment_intent === 'string'
-				? session.payment_intent
-				: null,
-		amountTotal: session.amount_total,
-		currency: session.currency,
+		invoiceId,
+		sessionId: typeof sessionId === 'string' ? sessionId : null,
+		paymentIntent: typeof paymentIntent === 'string' ? paymentIntent : null,
+		amountTotal,
+		currency,
 	}
 }

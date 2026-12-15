@@ -1,5 +1,5 @@
 import { toast } from 'svelte-sonner'
-import { asRecord } from '#lib/records.js'
+import { stringField } from '#lib/records.js'
 import type { SubmitFunction } from '$app/forms'
 
 export function submitForm(id: string) {
@@ -19,8 +19,7 @@ interface ToastEnhanceOptions {
 }
 
 function failMessage(data: unknown, fallback: string): string {
-	const error = asRecord(data)?.['error']
-	return typeof error === 'string' ? error : fallback
+	return stringField(data, 'error') ?? fallback
 }
 
 export function toastEnhance(opts: ToastEnhanceOptions = {}): SubmitFunction {
@@ -46,8 +45,8 @@ export function checkoutEnhance(): SubmitFunction {
 	return () => {
 		return async ({ result, update }) => {
 			if (result.type === 'success') {
-				const url = asRecord(result.data)?.['url']
-				if (typeof url === 'string') {
+				const url = stringField(result.data, 'url')
+				if (url) {
 					window.location.href = url
 					return
 				}

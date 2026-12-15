@@ -77,7 +77,7 @@ function progress(project: (typeof items)[number]) {
 			<Textarea
 				id="project-description"
 				name="description"
-				rows="3"
+				rows={3}
 				placeholder="Scope, goals, anything worth remembering."
 			/>
 		</Field>

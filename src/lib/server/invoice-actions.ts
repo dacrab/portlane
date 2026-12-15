@@ -1,10 +1,11 @@
 import type { Action } from '@sveltejs/kit'
 import { fail } from '@sveltejs/kit'
-import { and, eq, or } from 'drizzle-orm'
+import { and, eq, inArray, isNull, or } from 'drizzle-orm'
 import type { InvoiceStatus } from '#lib/domain/status.js'
 import { authed } from '#lib/server/action.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
+import { dbError } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
 import { createCheckoutSession } from '#lib/server/stripe.js'
 
@@ -98,10 +99,27 @@ export const checkoutAction: Action = authed(async ({ event, user, form }) => {
 				},
 	)
 
-	await db
-		.update(schema.invoices)
-		.set({ stripeSessionId: result.sessionId })
-		.where(eq(schema.invoices.id, invoice.id))
+	// shortcut: claim happens after Stripe creates the session, so a lost race can leave an unused session; expire it if races become common
+	try {
+		const [claimed] = await db
+			.update(schema.invoices)
+			.set({ stripeSessionId: result.sessionId })
+			.where(
+				and(
+					eq(schema.invoices.id, invoice.id),
+					isNull(schema.invoices.stripeSessionId),
+					inArray(schema.invoices.status, ['sent', 'overdue']),
+				),
+			)
+			.returning({ id: schema.invoices.id })
+
+		if (!claimed) {
+			return fail(400, { error: 'A payment session already exists' })
+		}
+	} catch (e) {
+		const { status, message } = dbError(e)
+		return fail(status, { error: message })
+	}
 
 	return { url: result.url }
 })

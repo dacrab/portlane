@@ -54,4 +54,19 @@ describe('extractPaidSession', () => {
 		)
 		expect(result?.paymentIntent).toBeNull()
 	})
+
+	it('rejects malformed amount or currency values', () => {
+		expect(
+			extractPaidSession(event({ ...paidSession, amount_total: 50.5 })),
+		).toBeNull()
+		expect(
+			extractPaidSession(event({ ...paidSession, amount_total: '5000' })),
+		).toBeNull()
+		expect(
+			extractPaidSession(event({ ...paidSession, currency: '' })),
+		).toBeNull()
+		expect(
+			extractPaidSession(event({ ...paidSession, client_reference_id: '' })),
+		).toBeNull()
+	})
 })

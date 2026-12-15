@@ -21,7 +21,7 @@ $effect(() => {
 		toast.error(form['password_error'])
 })
 
-let deleteForm: HTMLFormElement
+let deleteForm: HTMLFormElement | undefined
 
 function confirmDeleteAccount() {
 	toast('Delete your account?', {
@@ -29,7 +29,7 @@ function confirmDeleteAccount() {
 			'All projects, files, and data will be permanently removed. This cannot be undone.',
 		action: {
 			label: 'Delete account',
-			onClick: () => deleteForm.requestSubmit(),
+			onClick: () => deleteForm?.requestSubmit(),
 		},
 		cancel: { label: 'Cancel', onClick: () => {} },
 		duration: 12000,

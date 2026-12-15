@@ -45,7 +45,7 @@ import type {
 	ProjectFile,
 	TimeEntry,
 } from '#lib/domain/types.js'
-import { asRecord } from '#lib/records.js'
+import { stringField } from '#lib/records.js'
 import Avatar from '#lib/ui/Avatar.svelte'
 import Badge from '#lib/ui/Badge.svelte'
 import Button from '#lib/ui/Button.svelte'
@@ -244,7 +244,6 @@ function exportTime() {
 							{#if isOwner}
 								<form method="POST" action="?/toggle_milestone" use:enhance={toastEnhance()}>
 									<input type="hidden" name="id" value={milestone.id} />
-									<input type="hidden" name="completed" value={milestone.completed} />
 									<button type="submit" class="flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-raised" aria-label={milestone.completed ? 'Mark incomplete' : 'Mark complete'}>
 										{#if milestone.completed}
 											<IconCheckCircleFill class="h-4 w-4 text-accent" />
@@ -514,16 +513,17 @@ function exportTime() {
 							inviteEmail = ''
 							await update()
 							if (result.type === 'failure') {
-								const message = asRecord(result.data)?.['error']
-								toast.error(typeof message === 'string' ? message : 'Invitation failed')
+								toast.error(
+									stringField(result.data, 'error') ?? 'Invitation failed',
+								)
 							} else if (result.type === 'error') {
 								toast.error('Something went wrong')
 							} else {
 								const tempPassword =
 									result.type === 'success'
-										? asRecord(result.data)?.['tempPassword']
-										: undefined
-								if (typeof tempPassword === 'string') {
+										? stringField(result.data, 'tempPassword')
+										: null
+								if (tempPassword) {
 									demoInvite = { email: invitedEmail, password: tempPassword }
 									toast.success('Client added', {
 										description: 'Share the demo password shown below.',
@@ -575,7 +575,7 @@ function exportTime() {
 					use:enhance={toastEnhance({ successMsg: 'Note saved' })}
 					class="space-y-3"
 				>
-					<Textarea name="body" bind:value={noteBody} rows="5" placeholder="Only you can see this." />
+					<Textarea name="body" bind:value={noteBody} rows={5} placeholder="Only you can see this." />
 					<Button type="submit" variant="secondary" size="sm">Save note</Button>
 				</form>
 			</Section>
@@ -597,7 +597,7 @@ function exportTime() {
 					})}
 					class="mt-4 space-y-3"
 				>
-					<Textarea bind:value={approvalNote} name="note" rows="3" placeholder="Optional note" />
+					<Textarea bind:value={approvalNote} name="note" rows={3} placeholder="Optional note" />
 					<div class="flex flex-wrap gap-2">
 						<Button type="submit" size="sm">
 							<IconThumbsUpRegular class="h-3.5 w-3.5" />

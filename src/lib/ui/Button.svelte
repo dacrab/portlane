@@ -1,5 +1,9 @@
 <script lang="ts">
 import type { Snippet } from 'svelte'
+import type {
+	HTMLAnchorAttributes,
+	HTMLButtonAttributes,
+} from 'svelte/elements'
 
 let {
 	variant = 'primary',
@@ -10,16 +14,22 @@ let {
 	class: className = '',
 	children,
 	...rest
-}: {
-	variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-	size?: 'sm' | 'md'
-	href?: string
-	type?: 'button' | 'submit' | 'reset'
-	disabled?: boolean
-	class?: string
-	children: Snippet
-	[key: string]: unknown
-} = $props()
+}: Omit<
+	HTMLButtonAttributes,
+	'variant' | 'size' | 'href' | 'type' | 'disabled' | 'class' | 'children'
+> &
+	Omit<
+		HTMLAnchorAttributes,
+		'variant' | 'size' | 'href' | 'type' | 'disabled' | 'class' | 'children'
+	> & {
+		variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+		size?: 'sm' | 'md'
+		href?: string
+		type?: 'button' | 'submit' | 'reset'
+		disabled?: boolean
+		class?: string
+		children: Snippet
+	} = $props()
 
 const variants = {
 	primary: 'bg-ink text-page hover:bg-ink-soft',

@@ -2,8 +2,6 @@ import { type Action, fail, type RequestEvent } from '@sveltejs/kit'
 import type { SessionUser } from '#lib/domain/types.js'
 import { requireClientFromUrl, requireOwner } from '#lib/server/guard.js'
 
-export const DB_ERROR = 'Something went wrong. Please try again.'
-
 type ActionResult = Awaited<ReturnType<Action>>
 
 interface AuthedContext {
@@ -40,7 +38,9 @@ export function ownerAction(handler: ProjectHandler): Action {
 		const user = event.locals.user
 		if (!user) return fail(401, { error: 'Not authenticated' })
 
-		const guard = await requireOwner(event.locals, event.params.id ?? '')
+		const projectId = event.params.id
+		if (!projectId) return fail(400, { error: 'Missing project' })
+		const guard = await requireOwner(event.locals, projectId)
 		if (guard.err) return guard.err
 
 		return handler({

@@ -4,14 +4,17 @@ import {
 	boolean,
 	check,
 	date,
+	foreignKey,
 	index,
 	integer,
 	pgTable,
 	primaryKey,
 	text,
 	timestamp,
+	unique,
+	uniqueIndex,
 } from 'drizzle-orm/pg-core'
-import { DEFAULT_CURRENCY } from '#lib/constants.js'
+import { DEFAULT_CURRENCY, MAX_FILE_SIZE } from '#lib/constants.js'
 import type { InvoiceStatus, ProjectStatus } from '#lib/domain/status.js'
 import type { UserRole } from '#lib/domain/types.js'
 
@@ -39,6 +42,7 @@ export const users = pgTable(
 	},
 	(table) => [
 		check('user_role_check', sql`${table.role} IN ('freelancer', 'client')`),
+		check('user_name_check', sql`length(btrim(${table.name})) > 0`),
 	],
 )
 
@@ -78,7 +82,13 @@ export const accounts = pgTable(
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		updatedAt: timestamp('updated_at').defaultNow().notNull(),
 	},
-	(table) => [index('account_userId_idx').on(table.userId)],
+	(table) => [
+		index('account_userId_idx').on(table.userId),
+		uniqueIndex('account_provider_account_unique').on(
+			table.providerId,
+			table.accountId,
+		),
+	],
 )
 
 export const verifications = pgTable(
@@ -94,12 +104,19 @@ export const verifications = pgTable(
 	(table) => [index('verification_identifier_idx').on(table.identifier)],
 )
 
-export const rateLimits = pgTable('rate_limit', {
-	id: text('id').primaryKey(),
-	key: text('key').notNull().unique(),
-	count: integer('count').notNull(),
-	lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
-})
+export const rateLimits = pgTable(
+	'rate_limit',
+	{
+		id: text('id').primaryKey(),
+		key: text('key').notNull().unique(),
+		count: integer('count').notNull(),
+		lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+	},
+	(table) => [
+		check('rate_limit_count_check', sql`${table.count} >= 0`),
+		check('rate_limit_last_request_check', sql`${table.lastRequest} >= 0`),
+	],
+)
 
 export const projects = pgTable(
 	'project',
@@ -121,7 +138,12 @@ export const projects = pgTable(
 			'project_status_check',
 			sql`${table.status} IN ('planning', 'in_progress', 'review', 'completed', 'archived')`,
 		),
-		index('idx_project_freelancer').on(table.freelancerId),
+		check('project_name_check', sql`length(btrim(${table.name})) > 0`),
+		unique('project_id_freelancer_unique').on(table.id, table.freelancerId),
+		index('idx_project_freelancer_created').on(
+			table.freelancerId,
+			table.createdAt,
+		),
 	],
 )
 
@@ -155,7 +177,14 @@ export const milestones = pgTable(
 			.defaultNow()
 			.notNull(),
 	},
-	(table) => [index('idx_milestone_project').on(table.projectId)],
+	(table) => [
+		check('milestone_name_check', sql`length(btrim(${table.name})) > 0`),
+		check('milestone_position_check', sql`${table.position} >= 0`),
+		uniqueIndex('milestone_project_position_unique').on(
+			table.projectId,
+			table.position,
+		),
+	],
 )
 
 export const files = pgTable(
@@ -175,7 +204,14 @@ export const files = pgTable(
 			.defaultNow()
 			.notNull(),
 	},
-	(table) => [index('idx_file_project').on(table.projectId)],
+	(table) => [
+		check(
+			'file_size_bytes_check',
+			sql`${table.sizeBytes} IS NULL OR (${table.sizeBytes} >= 0 AND ${table.sizeBytes} <= ${sql.raw(String(MAX_FILE_SIZE))})`,
+		),
+		index('idx_file_project_created').on(table.projectId, table.createdAt),
+		index('idx_file_uploaded_by').on(table.uploadedBy),
+	],
 )
 
 export const comments = pgTable(
@@ -193,16 +229,18 @@ export const comments = pgTable(
 			.defaultNow()
 			.notNull(),
 	},
-	(table) => [index('idx_comment_project').on(table.projectId)],
+	(table) => [
+		check('comment_body_check', sql`length(btrim(${table.body})) > 0`),
+		index('idx_comment_project_created').on(table.projectId, table.createdAt),
+		index('idx_comment_author').on(table.authorId),
+	],
 )
 
 export const invoices = pgTable(
 	'invoice',
 	{
 		id: text('id').primaryKey().$defaultFn(genId),
-		projectId: text('project_id')
-			.notNull()
-			.references(() => projects.id, { onDelete: 'cascade' }),
+		projectId: text('project_id').notNull(),
 		freelancerId: text('freelancer_id')
 			.notNull()
 			.references(() => users.id),
@@ -229,8 +267,33 @@ export const invoices = pgTable(
 			'invoice_status_check',
 			sql`${table.status} IN ('draft', 'sent', 'paid', 'overdue')`,
 		),
-		index('idx_invoice_freelancer').on(table.freelancerId),
-		index('idx_invoice_client').on(table.clientId),
+		check('invoice_currency_check', sql`${table.currency} ~ '^[a-z]{3}$'`),
+		uniqueIndex('invoice_stripe_session_unique')
+			.on(table.stripeSessionId)
+			.where(sql`${table.stripeSessionId} IS NOT NULL`),
+		uniqueIndex('invoice_stripe_payment_intent_unique')
+			.on(table.stripePaymentIntentId)
+			.where(sql`${table.stripePaymentIntentId} IS NOT NULL`),
+		index('idx_invoice_freelancer_created').on(
+			table.freelancerId,
+			table.createdAt,
+		),
+		index('idx_invoice_client_created').on(table.clientId, table.createdAt),
+		index('idx_invoice_project_client_created').on(
+			table.projectId,
+			table.clientId,
+			table.createdAt,
+		),
+		index('idx_invoice_reminders')
+			.on(table.dueDate, table.lastReminderSentAt)
+			.where(
+				sql`${table.status} IN ('sent', 'overdue') AND ${table.dueDate} IS NOT NULL`,
+			),
+		foreignKey({
+			name: 'invoice_project_freelancer_fk',
+			columns: [table.projectId, table.freelancerId],
+			foreignColumns: [projects.id, projects.freelancerId],
+		}).onDelete('cascade'),
 	],
 )
 
@@ -253,7 +316,8 @@ export const timeEntries = pgTable(
 	},
 	(table) => [
 		check('time_entry_minutes_check', sql`${table.minutes} > 0`),
-		index('idx_time_entry_project').on(table.projectId),
+		index('idx_time_entry_project_logged').on(table.projectId, table.loggedAt),
+		index('idx_time_entry_user').on(table.userId),
 	],
 )
 

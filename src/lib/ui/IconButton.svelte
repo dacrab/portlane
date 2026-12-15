@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte'
+import type { HTMLButtonAttributes } from 'svelte/elements'
 
 let {
 	label,
@@ -8,13 +9,15 @@ let {
 	class: className = '',
 	children,
 	...rest
-}: {
+}: Omit<
+	HTMLButtonAttributes,
+	'label' | 'type' | 'disabled' | 'class' | 'children'
+> & {
 	label: string
 	type?: 'button' | 'submit' | 'reset'
 	disabled?: boolean
 	class?: string
 	children: Snippet
-	[key: string]: unknown
 } = $props()
 
 const cls = $derived(
