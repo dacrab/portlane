@@ -1,3 +1,4 @@
+import { fail } from '@sveltejs/kit'
 import { isRecord } from '#lib/records.js'
 
 export const DB_ERROR = 'Something went wrong. Please try again.'
@@ -25,4 +26,12 @@ export function dbError(error: unknown): { status: number; message: string } {
 		default:
 			return { status: 500, message: DB_ERROR }
 	}
+}
+
+export function dbFail(
+	error: unknown,
+	field: 'error' | 'profile_error' = 'error',
+) {
+	const { status, message } = dbError(error)
+	return fail(status, { [field]: message })
 }

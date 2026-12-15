@@ -6,7 +6,7 @@ import type { ProjectStatus } from '#lib/domain/status.js'
 import { sendPasswordSetupEmail } from '#lib/server/auth.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
-import { dbError } from '#lib/server/db-errors.js'
+import { dbFail } from '#lib/server/db-errors.js'
 import { isDemoMode } from '#lib/server/demo.js'
 import { formFile } from '#lib/server/form.js'
 import { deleteObjects, putObject } from '#lib/server/storage.js'
@@ -221,8 +221,7 @@ export async function handleUploadFileAction(
 			const status = e.code === 'too_large' ? 413 : 415
 			return fail(status, { error: e.message })
 		}
-		const { status, message } = dbError(e)
-		return fail(status, { error: message })
+		return dbFail(e)
 	}
 	return
 }

@@ -4,7 +4,7 @@ import IconCaretUpDownRegular from 'phosphor-icons-svelte/IconCaretUpDownRegular
 import IconCheckRegular from 'phosphor-icons-svelte/IconCheckRegular.svelte'
 import { beforeNavigate } from '$app/navigation'
 
-type Item = { value: string; label: string; disabled?: boolean }
+type Item = { value: string; label: string }
 
 let {
 	name,
@@ -53,7 +53,6 @@ beforeNavigate(({ shallow, type }) => {
 						class="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] text-body outline-none transition-colors data-[disabled]:opacity-40 data-[highlighted]:bg-raised data-[highlighted]:text-ink data-[selected]:text-ink"
 						value={item.value}
 						label={item.label}
-						disabled={item.disabled ?? false}
 					>
 						{#snippet children({ selected })}
 							<span class="flex-1">{item.label}</span>

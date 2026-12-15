@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit'
 import { isProjectStatus } from '#lib/domain/status.js'
 import { ownerAction } from '#lib/server/action.js'
-import { dbError } from '#lib/server/db-errors.js'
+import { dbFail } from '#lib/server/db-errors.js'
 import { int, str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import {
@@ -59,8 +59,7 @@ export const actions = {
 				str(form, 'description') || null,
 			)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -69,8 +68,7 @@ export const actions = {
 		try {
 			await saveProjectNote(projectId, str(form, 'body'))
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -81,8 +79,7 @@ export const actions = {
 		try {
 			await addComment(projectId, user.userId, body)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -97,8 +94,7 @@ export const actions = {
 		try {
 			await addMilestone(projectId, name)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -112,8 +108,7 @@ export const actions = {
 			if (!(await deleteProjectFile(projectId, str(form, 'id'))))
 				return fail(404, { error: 'File not found' })
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -124,8 +119,7 @@ export const actions = {
 		try {
 			await setProjectStatus(projectId, status)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -134,8 +128,7 @@ export const actions = {
 		try {
 			await deleteProject(projectId)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		redirect(303, '/dashboard/projects')
 	}),
@@ -144,8 +137,7 @@ export const actions = {
 		try {
 			await removeProjectClient(projectId, str(form, 'client_id'))
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -158,8 +150,7 @@ export const actions = {
 			const tempPassword = await inviteClientByEmail(email, projectId)
 			return { invited: true, email, tempPassword: tempPassword ?? null }
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 	}),
 } satisfies Actions

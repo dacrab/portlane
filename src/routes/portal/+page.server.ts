@@ -1,6 +1,6 @@
 import { error, fail } from '@sveltejs/kit'
 import { clientAction } from '#lib/server/action.js'
-import { dbError } from '#lib/server/db-errors.js'
+import { dbFail } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import { checkoutAction } from '#lib/server/invoice-actions.js'
@@ -58,8 +58,7 @@ export const actions = {
 		try {
 			await addComment(projectId, user.userId, body)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -68,8 +67,7 @@ export const actions = {
 		try {
 			await approveProject(projectId, user.userId, str(form, 'note'))
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),
@@ -78,8 +76,7 @@ export const actions = {
 		try {
 			await requestRevision(projectId, user.userId, str(form, 'note'))
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),

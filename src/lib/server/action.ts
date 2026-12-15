@@ -1,6 +1,6 @@
 import { type Action, fail, type RequestEvent } from '@sveltejs/kit'
 import type { SessionUser } from '#lib/domain/types.js'
-import { requireClientFromUrl, requireOwner } from '#lib/server/guard.js'
+import { isProjectClient, isProjectOwner } from '#lib/server/projects.js'
 
 type ActionResult = Awaited<ReturnType<Action>>
 
@@ -40,14 +40,14 @@ export function ownerAction(handler: ProjectHandler): Action {
 
 		const projectId = event.params.id
 		if (!projectId) return fail(400, { error: 'Missing project' })
-		const guard = await requireOwner(event.locals, projectId)
-		if (guard.err) return guard.err
+		if (!(await isProjectOwner(projectId, user.userId)))
+			return fail(403, { error: 'Not your project' })
 
 		return handler({
 			event,
 			user,
 			form: await event.request.formData(),
-			projectId: guard.projectId,
+			projectId,
 		})
 	}
 }
@@ -58,14 +58,16 @@ export function clientAction(handler: ProjectHandler): Action {
 		const user = event.locals.user
 		if (!user) return fail(401, { error: 'Not authenticated' })
 
-		const guard = await requireClientFromUrl(event.locals, event.url)
-		if (guard.err) return guard.err
+		const projectId = event.url.searchParams.get('project')
+		if (!projectId) return fail(400, { error: 'Missing project' })
+		if (!(await isProjectClient(projectId, user.userId)))
+			return fail(403, { error: 'Not your project' })
 
 		return handler({
 			event,
 			user,
 			form: await event.request.formData(),
-			projectId: guard.projectId,
+			projectId,
 		})
 	}
 }

@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const [projects, stats, activity] = await Promise.all([
 		getDashboardProjects(user.userId),
 		getDashboardStats(user.userId),
-		getRecentComments(user.userId, 5),
+		getRecentComments(user.userId),
 	])
 
 	const onboarding = {

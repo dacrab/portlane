@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit'
 import { isValidISODate } from '#lib/domain/format.js'
 import { isProjectStatus } from '#lib/domain/status.js'
 import { authed } from '#lib/server/action.js'
-import { dbError } from '#lib/server/db-errors.js'
+import { dbFail } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import { createProject } from '#lib/server/project-actions.js'
@@ -37,8 +37,7 @@ export const actions = {
 				freelancerId: user.userId,
 			})
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 
 		redirect(303, `/dashboard/projects/${projectId}`)

@@ -52,12 +52,11 @@ export async function getUnreadComments(
 
 export function getRecentComments(
 	freelancerId: string,
-	limit = 5,
 ): Promise<ProjectComment[]> {
 	return baseQuery()
 		.where(eq(schema.projects.freelancerId, freelancerId))
 		.orderBy(desc(schema.comments.createdAt))
-		.limit(limit)
+		.limit(5)
 }
 
 export async function markCommentsRead(freelancerId: string) {

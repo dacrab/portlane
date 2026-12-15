@@ -15,21 +15,17 @@ let {
 	children,
 	...rest
 }: Omit<
-	HTMLButtonAttributes,
+	HTMLButtonAttributes & HTMLAnchorAttributes,
 	'variant' | 'size' | 'href' | 'type' | 'disabled' | 'class' | 'children'
-> &
-	Omit<
-		HTMLAnchorAttributes,
-		'variant' | 'size' | 'href' | 'type' | 'disabled' | 'class' | 'children'
-	> & {
-		variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-		size?: 'sm' | 'md'
-		href?: string
-		type?: 'button' | 'submit' | 'reset'
-		disabled?: boolean
-		class?: string
-		children: Snippet
-	} = $props()
+> & {
+	variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
+	size?: 'sm' | 'md'
+	href?: string
+	type?: 'button' | 'submit' | 'reset'
+	disabled?: boolean
+	class?: string
+	children: Snippet
+} = $props()
 
 const variants = {
 	primary: 'bg-ink text-page hover:bg-ink-soft',

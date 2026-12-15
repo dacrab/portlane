@@ -1,8 +1,7 @@
 import { redirect } from '@sveltejs/kit'
-import { getHomeRoute } from '#lib/server/users.js'
 import type { LayoutServerLoad } from './$types'
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	if (!locals.user) return
-	redirect(303, getHomeRoute(locals.user.role))
+	redirect(303, locals.user.role === 'client' ? '/portal' : '/dashboard')
 }

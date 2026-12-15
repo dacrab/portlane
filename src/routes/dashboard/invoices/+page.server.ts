@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit'
 import { isValidISODate } from '#lib/domain/format.js'
 import { isInvoiceStatus } from '#lib/domain/status.js'
 import { authed } from '#lib/server/action.js'
-import { dbError } from '#lib/server/db-errors.js'
+import { dbFail } from '#lib/server/db-errors.js'
 import { num, str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import {
@@ -58,8 +58,7 @@ export const actions = {
 				dueDate,
 			})
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { error: message })
+			return dbFail(e)
 		}
 		return
 	}),

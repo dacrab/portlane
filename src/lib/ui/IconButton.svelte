@@ -4,18 +4,11 @@ import type { HTMLButtonAttributes } from 'svelte/elements'
 
 let {
 	label,
-	type = 'button',
-	disabled = false,
 	class: className = '',
 	children,
 	...rest
-}: Omit<
-	HTMLButtonAttributes,
-	'label' | 'type' | 'disabled' | 'class' | 'children'
-> & {
+}: Omit<HTMLButtonAttributes, 'label' | 'type' | 'class' | 'children'> & {
 	label: string
-	type?: 'button' | 'submit' | 'reset'
-	disabled?: boolean
 	class?: string
 	children: Snippet
 } = $props()
@@ -25,4 +18,4 @@ const cls = $derived(
 )
 </script>
 
-<button {type} {disabled} class={cls} aria-label={label} title={label} {...rest}>{@render children()}</button>
+<button type="button" class={cls} aria-label={label} title={label} {...rest}>{@render children()}</button>

@@ -1,11 +1,5 @@
 <script lang="ts">
-let {
-	name = '?',
-	size = 8,
-}: {
-	name?: string
-	size?: number
-} = $props()
+let { name, size }: { name: string; size: number } = $props()
 
 const initials = $derived(
 	name

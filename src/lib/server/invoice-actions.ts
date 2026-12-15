@@ -5,7 +5,7 @@ import type { InvoiceStatus } from '#lib/domain/status.js'
 import { authed } from '#lib/server/action.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
-import { dbError } from '#lib/server/db-errors.js'
+import { dbFail } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
 import { createCheckoutSession } from '#lib/server/stripe.js'
 
@@ -117,8 +117,7 @@ export const checkoutAction: Action = authed(async ({ event, user, form }) => {
 			return fail(400, { error: 'A payment session already exists' })
 		}
 	} catch (e) {
-		const { status, message } = dbError(e)
-		return fail(status, { error: message })
+		return dbFail(e)
 	}
 
 	return { url: result.url }

@@ -1,20 +1,23 @@
 <script lang="ts">
 import IconArrowRightRegular from 'phosphor-icons-svelte/IconArrowRightRegular.svelte'
 import IconFileTextRegular from 'phosphor-icons-svelte/IconFileTextRegular.svelte'
+import IconTrashRegular from 'phosphor-icons-svelte/IconTrashRegular.svelte'
 import { toast } from 'svelte-sonner'
 import { submitForm, toastEnhance } from '#lib/client/enhance.js'
-import ActionDeleteButton from '#lib/components/ActionDeleteButton.svelte'
 import { formatDate, formatMoney } from '#lib/domain/format.js'
 import {
 	INVOICE_STATUS_ITEMS,
 	INVOICE_STATUS_LABEL,
 	INVOICE_STATUS_TONE,
 } from '#lib/domain/status.js'
+import { stringField } from '#lib/records.js'
 import Badge from '#lib/ui/Badge.svelte'
 import Button from '#lib/ui/Button.svelte'
+import { confirmDeleteFromEvent } from '#lib/ui/confirm.js'
 import DatePicker from '#lib/ui/DatePicker.svelte'
 import EmptyState from '#lib/ui/EmptyState.svelte'
 import Field from '#lib/ui/Field.svelte'
+import IconButton from '#lib/ui/IconButton.svelte'
 import Input from '#lib/ui/Input.svelte'
 import PageHeader from '#lib/ui/PageHeader.svelte'
 import Section from '#lib/ui/Section.svelte'
@@ -189,12 +192,31 @@ const stats = $derived({
 							<IconArrowRightRegular class="h-4 w-4" />
 						</a>
 
-						<ActionDeleteButton
+						<form
+							method="POST"
 							action="?/delete"
-							id={invoice.id}
-							message="This permanently deletes the invoice."
-							ondelete={() => toast.success('Invoice deleted')}
-						/>
+							use:enhance={() => async ({ result, update }) => {
+								await update()
+								if (result.type === 'success') {
+									toast.success('Invoice deleted')
+									return
+								}
+								if (result.type === 'failure') {
+									toast.error(stringField(result.data, 'error') ?? 'Delete failed')
+								} else if (result.type === 'error') {
+									toast.error('Something went wrong')
+								}
+							}}
+						>
+							<input type="hidden" name="id" value={invoice.id} />
+							<IconButton
+								label="Delete"
+								onclick={(event: MouseEvent) =>
+									confirmDeleteFromEvent('This permanently deletes the invoice.', event)}
+							>
+								<IconTrashRegular class="h-4 w-4" />
+							</IconButton>
+						</form>
 					</li>
 				{/each}
 			</ul>

@@ -3,7 +3,7 @@ import { APIError } from 'better-auth/api'
 import { PASSWORD_MIN_LENGTH } from '#lib/constants.js'
 import { authed } from '#lib/server/action.js'
 import { getAuth } from '#lib/server/auth.js'
-import { dbError } from '#lib/server/db-errors.js'
+import { dbFail } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import {
@@ -26,8 +26,7 @@ export const actions = {
 		try {
 			await updateUserName(user.userId, name)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { profile_error: message })
+			return dbFail(e, 'profile_error')
 		}
 		return { profile_saved: true }
 	}),
@@ -67,8 +66,7 @@ export const actions = {
 			await getAuth().api.signOut({ headers: event.request.headers })
 			await deleteUserAccount(user.userId)
 		} catch (e) {
-			const { status, message } = dbError(e)
-			return fail(status, { profile_error: message })
+			return dbFail(e, 'profile_error')
 		}
 		redirect(303, '/')
 	}),

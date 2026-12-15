@@ -9,10 +9,9 @@ export function findOrphanObjects(
 	objects: StoredObject[],
 	references: string[],
 	now: Date,
-	maxAgeMs: number = ORPHAN_MAX_AGE_MS,
 ): StoredObject[] {
 	const referenced = new Set(references)
-	const cutoff = now.getTime() - maxAgeMs
+	const cutoff = now.getTime() - ORPHAN_MAX_AGE_MS
 	return objects.filter(
 		(o) => o.uploadedAt.getTime() <= cutoff && !referenced.has(o.key),
 	)
