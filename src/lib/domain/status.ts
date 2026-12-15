@@ -61,9 +61,9 @@ export const INVOICE_STATUS_ITEMS = INVOICE_STATUSES.map((value) => ({
 }))
 
 export function isProjectStatus(value: string): value is ProjectStatus {
-	return (PROJECT_STATUSES as readonly string[]).includes(value)
+	return PROJECT_STATUSES.some((status) => status === value)
 }
 
 export function isInvoiceStatus(value: string): value is InvoiceStatus {
-	return (INVOICE_STATUSES as readonly string[]).includes(value)
+	return INVOICE_STATUSES.some((status) => status === value)
 }

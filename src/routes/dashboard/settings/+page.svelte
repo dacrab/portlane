@@ -13,10 +13,12 @@ import type { ActionData, PageData } from './$types'
 let { data, form }: { data: PageData; form: ActionData } = $props()
 
 $effect(() => {
-	if (form?.profile_saved) toast.success('Profile updated')
-	if (typeof form?.profile_error === 'string') toast.error(form.profile_error)
-	if (form?.password_saved) toast.success('Password updated')
-	if (typeof form?.password_error === 'string') toast.error(form.password_error)
+	if (form?.['profile_saved']) toast.success('Profile updated')
+	if (typeof form?.['profile_error'] === 'string')
+		toast.error(form['profile_error'])
+	if (form?.['password_saved']) toast.success('Password updated')
+	if (typeof form?.['password_error'] === 'string')
+		toast.error(form['password_error'])
 })
 
 let deleteForm: HTMLFormElement

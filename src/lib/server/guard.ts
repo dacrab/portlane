@@ -10,7 +10,7 @@ export function requireUser(locals: App.Locals): SessionUser {
 
 type GuardResult =
 	| { err: ReturnType<typeof fail> }
-	| { err?: never; userId: string; projectId: string }
+	| { err?: never; projectId: string }
 
 type AccessCheck = (projectId: string, userId: string) => Promise<boolean>
 
@@ -22,7 +22,7 @@ async function requireProjectAccess(
 	if (!locals.user) return { err: fail(401, { error: 'Not authenticated' }) }
 	if (!(await hasAccess(projectId, locals.user.userId)))
 		return { err: fail(403, { error: 'Not your project' }) }
-	return { userId: locals.user.userId, projectId }
+	return { projectId }
 }
 
 export function requireOwner(

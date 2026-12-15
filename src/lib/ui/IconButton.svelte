@@ -3,7 +3,6 @@ import type { Snippet } from 'svelte'
 
 let {
 	label,
-	href,
 	type = 'button',
 	disabled = false,
 	class: className = '',
@@ -11,7 +10,6 @@ let {
 	...rest
 }: {
 	label: string
-	href?: string
 	type?: 'button' | 'submit' | 'reset'
 	disabled?: boolean
 	class?: string
@@ -24,8 +22,4 @@ const cls = $derived(
 )
 </script>
 
-{#if href}
-	<a {href} class={cls} aria-label={label} title={label} {...rest}>{@render children()}</a>
-{:else}
-	<button {type} {disabled} class={cls} aria-label={label} title={label} {...rest}>{@render children()}</button>
-{/if}
+<button {type} {disabled} class={cls} aria-label={label} title={label} {...rest}>{@render children()}</button>

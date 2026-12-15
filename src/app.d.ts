@@ -5,5 +5,8 @@ declare global {
 		interface Locals {
 			user: SessionUser | null
 		}
+		interface PageData {
+			user: SessionUser | null
+		}
 	}
 }

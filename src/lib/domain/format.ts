@@ -8,6 +8,17 @@ function parseDate(value: string): Date {
 	return new Date(Number(year), Number(month) - 1, Number(day))
 }
 
+export function isValidISODate(value: string): boolean {
+	if (!DATE_ONLY.test(value)) return false
+	const [year, month, day] = value.split('-').map(Number)
+	const date = parseDate(value)
+	return (
+		date.getFullYear() === year &&
+		date.getMonth() + 1 === month &&
+		date.getDate() === day
+	)
+}
+
 function formatDateSafe(
 	value: string,
 	options: Intl.DateTimeFormatOptions,
@@ -75,4 +86,13 @@ export function todayISO(): string {
 	const date = new Date()
 	const pad = (value: number) => String(value).padStart(2, '0')
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+export function escapeHtml(value: string): string {
+	return value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&#39;')
 }

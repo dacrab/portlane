@@ -33,8 +33,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	}
 }
 
-export const actions: Actions = {
+export const actions = {
 	mark_read: authed(async ({ user }) => {
 		await markCommentsRead(user.userId)
 	}),
-}
+} satisfies Actions

@@ -8,16 +8,16 @@ export const str = (f: FormData, k: string, d = ''): string =>
 
 export const int = (f: FormData, k: string, d = 0): number => {
 	const v = formVal(f, k)
-	if (v === null) return d
-	const n = Number.parseInt(v, 10)
-	return Number.isNaN(n) ? d : n
+	if (!v) return d
+	const n = Number(v)
+	return Number.isSafeInteger(n) ? n : d
 }
 
 export const num = (f: FormData, k: string, d = 0): number => {
 	const v = formVal(f, k)
-	if (v === null) return d
-	const n = Number.parseFloat(v)
-	return Number.isNaN(n) ? d : n
+	if (!v) return d
+	const n = Number(v)
+	return Number.isFinite(n) ? n : d
 }
 
 export const formFile = (f: FormData, k: string): File | null => {

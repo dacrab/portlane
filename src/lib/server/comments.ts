@@ -2,7 +2,7 @@ import { and, desc, eq, gt, ne } from 'drizzle-orm'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
 
-export interface ProjectComment {
+interface ProjectComment {
 	id: string
 	body: string
 	createdAt: string

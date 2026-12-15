@@ -230,6 +230,7 @@ export async function handleUploadFileAction(
 		}
 		return fail(500, { error: DB_ERROR })
 	}
+	return
 }
 
 export async function deleteProjectFile(projectId: string, fileId: string) {
@@ -263,15 +264,10 @@ function nameFromEmail(email: string): string {
 	)
 }
 
-export interface ClientInvite {
-	clientId: string
-	tempPassword?: string
-}
-
 export async function inviteClientByEmail(
 	email: string,
 	projectId: string,
-): Promise<ClientInvite> {
+): Promise<string | undefined> {
 	const db = useDb()
 
 	const [existing] = await db
@@ -316,7 +312,7 @@ export async function inviteClientByEmail(
 		}
 	}
 
-	return { clientId, tempPassword }
+	return tempPassword
 }
 
 async function needsActivation(userId: string): Promise<boolean> {

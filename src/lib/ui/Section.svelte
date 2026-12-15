@@ -4,14 +4,12 @@ import type { Snippet } from 'svelte'
 let {
 	title,
 	meta,
-	actions,
 	flush = false,
 	class: className = '',
 	children,
 }: {
 	title: string
-	meta?: string
-	actions?: Snippet
+	meta?: string | undefined
 	flush?: boolean
 	class?: string
 	children: Snippet
@@ -27,9 +25,6 @@ let {
 				<span class="shrink-0 text-xs tabular text-faint">{meta}</span>
 			{/if}
 		</div>
-		{#if actions}
-			<div class="flex shrink-0 items-center gap-2">{@render actions()}</div>
-		{/if}
 	</header>
 	<div class={flush ? '' : 'px-6 py-5'}>
 		{@render children()}

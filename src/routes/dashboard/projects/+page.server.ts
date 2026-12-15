@@ -1,4 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit'
+import { isValidISODate } from '#lib/domain/format.js'
 import { isProjectStatus } from '#lib/domain/status.js'
 import { authed, DB_ERROR } from '#lib/server/action.js'
 import { str } from '#lib/server/form.js'
@@ -13,7 +14,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return { projects }
 }
 
-export const actions: Actions = {
+export const actions = {
 	create: authed(async ({ user, form }) => {
 		const name = str(form, 'name')
 		const description = str(form, 'description') || null
@@ -22,7 +23,7 @@ export const actions: Actions = {
 
 		if (!name) return fail(400, { error: 'Name is required' })
 		if (!isProjectStatus(status)) return fail(400, { error: 'Invalid status' })
-		if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
+		if (dueDate && !isValidISODate(dueDate))
 			return fail(400, { error: 'Invalid due date' })
 
 		let projectId: string
@@ -40,4 +41,4 @@ export const actions: Actions = {
 
 		redirect(303, `/dashboard/projects/${projectId}`)
 	}),
-}
+} satisfies Actions

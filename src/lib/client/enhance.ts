@@ -12,14 +12,14 @@ export function submitOnFilePick(event: Event) {
 	if (target instanceof HTMLInputElement) target.form?.requestSubmit()
 }
 
-export interface ToastEnhanceOptions {
+interface ToastEnhanceOptions {
 	successMsg?: string
 	errorMsg?: string
 	beforeUpdate?: () => void
 }
 
 function failMessage(data: unknown, fallback: string): string {
-	const error = asRecord(data)?.error
+	const error = asRecord(data)?.['error']
 	return typeof error === 'string' ? error : fallback
 }
 
@@ -46,7 +46,7 @@ export function checkoutEnhance(): SubmitFunction {
 	return () => {
 		return async ({ result, update }) => {
 			if (result.type === 'success') {
-				const url = asRecord(result.data)?.url
+				const url = asRecord(result.data)?.['url']
 				if (typeof url === 'string') {
 					window.location.href = url
 					return

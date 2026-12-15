@@ -1,6 +1,6 @@
 import { DEFAULT_CURRENCY } from '#lib/constants.js'
 
-export interface InvoiceLineItemInput {
+interface InvoiceLineItemInput {
 	amountCents: number
 	currency?: string
 	projectName?: string | null

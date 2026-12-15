@@ -17,6 +17,7 @@ Sentry.init({
 
 const appHandle: Handle = async ({ event, resolve }) => {
 	assertServerEnv()
+	event.locals.user = null
 
 	const auth = getAuth()
 	const session = await auth.api.getSession({
@@ -67,6 +68,7 @@ const appHandleError: HandleServerError = ({ kind, error }) => {
 			message: 'Something went wrong. Please try again.',
 		}
 	}
+	return
 }
 
 export const handleError = Sentry.handleErrorWithSentry(appHandleError)

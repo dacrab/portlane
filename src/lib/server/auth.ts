@@ -2,10 +2,11 @@ import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { sveltekitCookies } from 'better-auth/svelte-kit'
 import { PASSWORD_MIN_LENGTH } from '#lib/constants.js'
+import { escapeHtml } from '#lib/domain/format.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
 import { isDemoMode } from '#lib/server/demo.js'
-import { emailEnabled, escapeHtml, sendEmail } from '#lib/server/email.js'
+import { emailEnabled, sendEmail } from '#lib/server/email.js'
 import { BETTER_AUTH_SECRET } from '$app/env/private'
 import { PUBLIC_APP_URL } from '$app/env/public'
 import { getRequestEvent } from '$app/server'
@@ -95,15 +96,13 @@ export function getAuth(): ReturnType<typeof createAuth> {
 	return auth
 }
 
-export async function sendPasswordSetupEmail(email: string): Promise<boolean> {
+export async function sendPasswordSetupEmail(email: string): Promise<void> {
 	try {
 		await getAuth().api.requestPasswordReset({
 			body: { email, redirectTo: `${PUBLIC_APP_URL}/reset-password` },
 		})
-		return true
 	} catch (err) {
 		// biome-ignore lint/suspicious/noConsole: failures belong in server logs
 		console.error(`[password-link] failed for ${email}`, err)
-		return false
 	}
 }

@@ -14,12 +14,12 @@ let {
 	required = false,
 	onchange,
 }: {
-	name?: string
+	name?: string | undefined
 	value?: string
 	items: Item[]
 	placeholder?: string
 	required?: boolean
-	onchange?: (value: string) => void
+	onchange?: ((value: string) => void) | undefined
 } = $props()
 
 let open = $state(false)
@@ -32,12 +32,14 @@ beforeNavigate(({ shallow, type }) => {
 
 <Select.Root
 	type="single"
-	{name}
+	{...name ? { name } : {}}
 	{required}
 	{items}
 	bind:value
 	bind:open
-	onValueChange={onchange}
+	onValueChange={(next) => {
+		if (next !== undefined) onchange?.(next)
+	}}
 >
 	<Select.Trigger class="flex h-9 w-full items-center gap-2 rounded-md border border-line bg-surface px-3 text-left text-[13px] text-ink transition-colors duration-150 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 data-[placeholder]:text-faint">
 		<Select.Value {placeholder} />
@@ -51,7 +53,7 @@ beforeNavigate(({ shallow, type }) => {
 						class="flex items-center gap-2 rounded-md px-3 py-2 text-[13px] text-body outline-none transition-colors data-[disabled]:opacity-40 data-[highlighted]:bg-raised data-[highlighted]:text-ink data-[selected]:text-ink"
 						value={item.value}
 						label={item.label}
-						disabled={item.disabled}
+						disabled={item.disabled ?? false}
 					>
 						{#snippet children({ selected })}
 							<span class="flex-1">{item.label}</span>

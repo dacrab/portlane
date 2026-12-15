@@ -9,7 +9,7 @@ import IconSquaresFourRegular from 'phosphor-icons-svelte/IconSquaresFourRegular
 import IconUsersBold from 'phosphor-icons-svelte/IconUsersBold.svelte'
 import IconUsersRegular from 'phosphor-icons-svelte/IconUsersRegular.svelte'
 
-export interface NavItem {
+interface NavItem {
 	href: string
 	label: string
 	R: typeof IconSquaresFourRegular

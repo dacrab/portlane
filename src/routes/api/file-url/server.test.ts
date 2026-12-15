@@ -64,6 +64,8 @@ describe('GET /api/file-url', () => {
 
 	it('rejects a path without a project segment', async () => {
 		expect(await status(request('/file.pdf'))).toBe(400)
+		expect(await status(request('project_1'))).toBe(400)
+		expect(await status(request('project_1/'))).toBe(400)
 		expect(presign).not.toHaveBeenCalled()
 	})
 

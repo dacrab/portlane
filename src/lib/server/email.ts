@@ -23,7 +23,7 @@ function warnIfTestSender(): void {
 	)
 }
 
-export interface Email {
+interface Email {
 	to: string
 	subject: string
 	html: string
@@ -56,13 +56,4 @@ export async function sendEmail({
 		return false
 	}
 	return true
-}
-
-export function escapeHtml(value: string): string {
-	return value
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;')
-		.replaceAll("'", '&#39;')
 }

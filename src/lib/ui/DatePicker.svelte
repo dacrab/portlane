@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type DateValue, parseDate } from '@internationalized/date'
+import type { DateValue } from '@internationalized/date'
 import { DatePicker } from 'bits-ui'
 import IconCalendarRegular from 'phosphor-icons-svelte/IconCalendarRegular.svelte'
 import IconCaretLeftRegular from 'phosphor-icons-svelte/IconCaretLeftRegular.svelte'
@@ -9,24 +9,22 @@ import { formatDateYear } from '#lib/domain/format.js'
 
 let {
 	name,
-	value = $bindable(''),
 	placeholder = 'Pick a date',
 }: {
 	name: string
-	value?: string
 	placeholder?: string
 } = $props()
 
-let calValue = $state<DateValue | undefined>(
-	value ? parseDate(value) : undefined,
-)
+let value = $state('')
+let calValue = $state<DateValue | undefined>()
 </script>
 
 <input type="hidden" {name} value={value} />
 
 <DatePicker.Root
-	bind:value={calValue}
+	{...calValue ? { value: calValue } : {}}
 	onValueChange={(next) => {
+		calValue = next
 		value = next ? next.toString() : ''
 	}}
 	locale={LOCALE}

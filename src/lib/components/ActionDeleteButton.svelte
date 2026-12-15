@@ -31,7 +31,7 @@ let {
 			return
 		}
 		if (result.type === 'failure') {
-			const error = asRecord(result.data)?.error
+			const error = asRecord(result.data)?.['error']
 			toast.error(typeof error === 'string' ? error : 'Delete failed')
 		} else if (result.type === 'error') {
 			toast.error('Something went wrong')

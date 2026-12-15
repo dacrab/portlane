@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit'
+import { isValidISODate } from '#lib/domain/format.js'
 import { isInvoiceStatus } from '#lib/domain/status.js'
 import { authed, DB_ERROR } from '#lib/server/action.js'
 import { num, str } from '#lib/server/form.js'
@@ -26,7 +27,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return { invoices, projects }
 }
 
-export const actions: Actions = {
+export const actions = {
 	create: authed(async ({ user, form }) => {
 		const projectId = str(form, 'project_id')
 		const clientId = str(form, 'client_id')
@@ -36,7 +37,7 @@ export const actions: Actions = {
 		if (!(projectId && clientId) || Number.isNaN(amount))
 			return fail(400, { error: 'Missing fields' })
 		if (amount <= 0) return fail(400, { error: 'Amount must be positive' })
-		if (dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(dueDate))
+		if (dueDate && !isValidISODate(dueDate))
 			return fail(400, { error: 'Invalid due date' })
 
 		if (!(await isProjectOwner(projectId, user.userId)))
@@ -55,15 +56,17 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	update_status: authed(async ({ user, form }) => {
 		const status = str(form, 'status')
 		if (!isInvoiceStatus(status)) return fail(400, { error: 'Invalid status' })
 		await setInvoiceStatus(str(form, 'id'), user.userId, status)
+		return
 	}),
 
 	delete: authed(async ({ user, form }) => {
 		await deleteInvoice(str(form, 'id'), user.userId)
 	}),
-}
+} satisfies Actions

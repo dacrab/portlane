@@ -4,7 +4,7 @@ import { requireClientFromUrl, requireOwner } from '#lib/server/guard.js'
 
 export const DB_ERROR = 'Something went wrong. Please try again.'
 
-type Result = unknown
+type ActionResult = Awaited<ReturnType<Action>>
 
 interface AuthedContext {
 	event: RequestEvent
@@ -16,8 +16,10 @@ interface ProjectContext extends AuthedContext {
 	projectId: string
 }
 
-type Handler = (ctx: AuthedContext) => Result | Promise<Result>
-type ProjectHandler = (ctx: ProjectContext) => Result | Promise<Result>
+type Handler = (ctx: AuthedContext) => ActionResult | Promise<ActionResult>
+type ProjectHandler = (
+	ctx: ProjectContext,
+) => ActionResult | Promise<ActionResult>
 
 /** Runs an action with a guaranteed session and parsed form data. */
 export function authed(handler: Handler): Action {
@@ -28,7 +30,7 @@ export function authed(handler: Handler): Action {
 			event,
 			user,
 			form: await event.request.formData(),
-		}) as ReturnType<Action>
+		})
 	}
 }
 
@@ -46,7 +48,7 @@ export function ownerAction(handler: ProjectHandler): Action {
 			user,
 			form: await event.request.formData(),
 			projectId: guard.projectId,
-		}) as ReturnType<Action>
+		})
 	}
 }
 
@@ -64,6 +66,6 @@ export function clientAction(handler: ProjectHandler): Action {
 			user,
 			form: await event.request.formData(),
 			projectId: guard.projectId,
-		}) as ReturnType<Action>
+		})
 	}
 }

@@ -50,7 +50,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return { project, projects: [], milestones, files, comments, invoices }
 }
 
-export const actions: Actions = {
+export const actions = {
 	comment: clientAction(async ({ projectId, user, form }) => {
 		const body = str(form, 'body')
 		if (!body) return fail(400, { error: 'Message body is required' })
@@ -59,6 +59,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	approve: clientAction(async ({ projectId, user, form }) => {
@@ -74,4 +75,4 @@ export const actions: Actions = {
 	),
 
 	checkout: checkoutAction,
-}
+} satisfies Actions

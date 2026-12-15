@@ -27,28 +27,28 @@ function invalid(message: string): never {
 export function assertServerEnv(): void {
 	if (checked) return
 
-	const required: Record<string, string> = {
-		DATABASE_URL,
-		BETTER_AUTH_SECRET,
-		PUBLIC_APP_URL,
-		STRIPE_SECRET_KEY,
-		STRIPE_WEBHOOK_SECRET,
-		AWS_ACCESS_KEY_ID,
-		AWS_SECRET_ACCESS_KEY,
-		AWS_ENDPOINT_URL_S3,
-		AWS_REGION,
-		S3_BUCKET,
-		CRON_SECRET,
-	}
+	const required: [string, string][] = [
+		['DATABASE_URL', DATABASE_URL],
+		['BETTER_AUTH_SECRET', BETTER_AUTH_SECRET],
+		['PUBLIC_APP_URL', PUBLIC_APP_URL],
+		['STRIPE_SECRET_KEY', STRIPE_SECRET_KEY],
+		['STRIPE_WEBHOOK_SECRET', STRIPE_WEBHOOK_SECRET],
+		['AWS_ACCESS_KEY_ID', AWS_ACCESS_KEY_ID],
+		['AWS_SECRET_ACCESS_KEY', AWS_SECRET_ACCESS_KEY],
+		['AWS_ENDPOINT_URL_S3', AWS_ENDPOINT_URL_S3],
+		['AWS_REGION', AWS_REGION],
+		['S3_BUCKET', S3_BUCKET],
+		['CRON_SECRET', CRON_SECRET],
+	]
 
 	if (!(dev || isDemoMode())) {
-		required.RESEND_API_KEY = RESEND_API_KEY
-		required.EMAIL_FROM = EMAIL_FROM
+		required.push(
+			['RESEND_API_KEY', RESEND_API_KEY],
+			['EMAIL_FROM', EMAIL_FROM],
+		)
 	}
 
-	const missing = Object.entries(required)
-		.filter(([, value]) => !value)
-		.map(([name]) => name)
+	const missing = required.filter(([, value]) => !value).map(([name]) => name)
 	if (missing.length) {
 		invalid(`Missing required environment variable(s): ${missing.join(', ')}.`)
 	}

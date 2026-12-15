@@ -1,6 +1,7 @@
 <script lang="ts">
 import IconArrowRightRegular from 'phosphor-icons-svelte/IconArrowRightRegular.svelte'
 import IconCheckBold from 'phosphor-icons-svelte/IconCheckBold.svelte'
+import type { Tone } from '#lib/domain/status.js'
 import Badge from '#lib/ui/Badge.svelte'
 import Button from '#lib/ui/Button.svelte'
 import Logo from '#lib/ui/Logo.svelte'
@@ -52,6 +53,27 @@ const milestones = [
 	{ name: 'Design', done: true },
 	{ name: 'Development', done: false, current: true },
 	{ name: 'Launch', done: false },
+]
+
+const invoiceRows: {
+	name: string
+	amount: string
+	status: string
+	tone: Tone
+}[] = [
+	{
+		name: 'Website redesign',
+		amount: '$3,200',
+		status: 'Paid',
+		tone: 'success',
+	},
+	{ name: 'Brand identity', amount: '$1,800', status: 'Sent', tone: 'warning' },
+	{
+		name: 'Monthly retainer',
+		amount: '$900',
+		status: 'Draft',
+		tone: 'neutral',
+	},
 ]
 </script>
 
@@ -231,13 +253,13 @@ const milestones = [
 				<div class="border-b border-line px-5 py-3 text-[11px] font-medium text-muted">
 					Invoices
 				</div>
-				{#each [{ name: 'Website redesign', amount: '$3,200', status: 'Paid', tone: 'success' }, { name: 'Brand identity', amount: '$1,800', status: 'Sent', tone: 'warning' }, { name: 'Monthly retainer', amount: '$900', status: 'Draft', tone: 'neutral' }] as row (row.name)}
+				{#each invoiceRows as row (row.name)}
 					<div class="flex items-center justify-between gap-4 border-b border-line px-5 py-4 last:border-b-0">
 						<div>
 							<p class="text-[13px] font-medium text-ink">{row.name}</p>
 							<p class="mt-0.5 tabular text-[11px] text-muted">{row.amount}</p>
 						</div>
-						<Badge tone={row.tone as 'success' | 'warning' | 'neutral'}>{row.status}</Badge>
+						<Badge tone={row.tone}>{row.status}</Badge>
 					</div>
 				{/each}
 			</div>

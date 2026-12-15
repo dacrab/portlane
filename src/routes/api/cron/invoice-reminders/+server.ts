@@ -1,6 +1,6 @@
-import { formatDateLong, formatMoney } from '#lib/domain/format.js'
+import { escapeHtml, formatDateLong, formatMoney } from '#lib/domain/format.js'
 import { requireCron } from '#lib/server/cron.js'
-import { escapeHtml, sendEmail } from '#lib/server/email.js'
+import { sendEmail } from '#lib/server/email.js'
 import {
 	getInvoicesNeedingReminder,
 	type InvoiceReminder,

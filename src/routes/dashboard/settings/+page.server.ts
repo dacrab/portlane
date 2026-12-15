@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return { profile, email: profile?.email ?? '' }
 }
 
-export const actions: Actions = {
+export const actions = {
 	update_profile: authed(async ({ user, form }) => {
 		const name = str(form, 'name')
 		if (!name) return fail(400, { profile_error: 'Name is required' })
@@ -69,4 +69,4 @@ export const actions: Actions = {
 		}
 		redirect(303, '/')
 	}),
-}
+} satisfies Actions

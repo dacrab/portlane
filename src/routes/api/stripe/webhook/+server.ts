@@ -3,31 +3,9 @@ import { eq } from 'drizzle-orm'
 import Stripe from 'stripe'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
+import { extractPaidSession } from '#lib/server/stripe-webhook.js'
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from '$app/env/private'
 import type { RequestHandler } from './$types'
-
-interface PaidSession {
-	invoiceId: string
-	sessionId: string | null
-	paymentIntent: string | null
-	amountTotal: number
-}
-
-function extractPaidSession(event: Stripe.Event): PaidSession | null {
-	if (event.type !== 'checkout.session.completed') return null
-	const session = event.data.object
-	if (session.payment_status !== 'paid') return null
-	if (!session.client_reference_id || session.amount_total == null) return null
-	return {
-		invoiceId: session.client_reference_id,
-		sessionId: session.id ?? null,
-		paymentIntent:
-			typeof session.payment_intent === 'string'
-				? session.payment_intent
-				: null,
-		amountTotal: session.amount_total,
-	}
-}
 
 export const POST: RequestHandler = async ({ request }) => {
 	const secret = STRIPE_WEBHOOK_SECRET
@@ -55,12 +33,19 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	const db = useDb()
 	const [invoice] = await db
-		.select({ amountCents: schema.invoices.amountCents })
+		.select({
+			amountCents: schema.invoices.amountCents,
+			currency: schema.invoices.currency,
+		})
 		.from(schema.invoices)
 		.where(eq(schema.invoices.id, paid.invoiceId))
 		.limit(1)
 
-	if (!invoice || invoice.amountCents !== paid.amountTotal) {
+	if (
+		!invoice ||
+		invoice.amountCents !== paid.amountTotal ||
+		invoice.currency !== paid.currency
+	) {
 		// biome-ignore lint/suspicious/noConsole: payment/invoice mismatch surfaces in server logs
 		console.error(
 			'[stripe-webhook] paid session does not match its invoice — manual review required',
@@ -69,6 +54,8 @@ export const POST: RequestHandler = async ({ request }) => {
 				invoiceId: paid.invoiceId,
 				paidCents: paid.amountTotal,
 				invoiceCents: invoice?.amountCents ?? null,
+				paidCurrency: paid.currency,
+				invoiceCurrency: invoice?.currency ?? null,
 			},
 		)
 		return new Response('ok')

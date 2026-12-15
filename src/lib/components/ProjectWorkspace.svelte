@@ -155,7 +155,7 @@ function exportTime() {
 			class="mb-4 inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-ink"
 		>
 			<IconArrowLeftRegular class="h-3.5 w-3.5" />
-			{isOwner ? 'All projects' : 'All projects'}
+			All projects
 		</a>
 
 		<div class="flex flex-wrap items-center gap-3">
@@ -514,14 +514,14 @@ function exportTime() {
 							inviteEmail = ''
 							await update()
 							if (result.type === 'failure') {
-								const message = asRecord(result.data)?.error
+								const message = asRecord(result.data)?.['error']
 								toast.error(typeof message === 'string' ? message : 'Invitation failed')
 							} else if (result.type === 'error') {
 								toast.error('Something went wrong')
 							} else {
 								const tempPassword =
 									result.type === 'success'
-										? asRecord(result.data)?.tempPassword
+										? asRecord(result.data)?.['tempPassword']
 										: undefined
 								if (typeof tempPassword === 'string') {
 									demoInvite = { email: invitedEmail, password: tempPassword }

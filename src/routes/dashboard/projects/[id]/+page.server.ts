@@ -46,7 +46,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return { project, milestones, files, comments, clients, timeEntries, note }
 }
 
-export const actions: Actions = {
+export const actions = {
 	log_time: ownerAction(async ({ projectId, user, form }) => {
 		const minutes = int(form, 'minutes')
 		if (minutes <= 0) return fail(400, { error: 'Invalid minutes' })
@@ -60,6 +60,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	save_note: ownerAction(async ({ projectId, form }) => {
@@ -68,6 +69,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	comment: ownerAction(async ({ projectId, user, form }) => {
@@ -78,6 +80,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	toggle_milestone: ownerAction(async ({ projectId, form }) => {
@@ -96,6 +99,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	upload_file: ownerAction(({ projectId, user, form }) =>
@@ -105,6 +109,7 @@ export const actions: Actions = {
 	delete_file: ownerAction(async ({ projectId, form }) => {
 		if (!(await deleteProjectFile(projectId, str(form, 'id'))))
 			return fail(404, { error: 'File not found' })
+		return
 	}),
 
 	update_status: ownerAction(async ({ projectId, form }) => {
@@ -115,6 +120,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	delete_project: ownerAction(async ({ projectId }) => {
@@ -132,6 +138,7 @@ export const actions: Actions = {
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
+		return
 	}),
 
 	invite_client: ownerAction(async ({ projectId, form }) => {
@@ -139,10 +146,10 @@ export const actions: Actions = {
 		if (!(email && /^\S+@\S+\.\S+$/.test(email)))
 			return fail(400, { error: 'A valid email is required' })
 		try {
-			const invite = await inviteClientByEmail(email, projectId)
-			return { invited: true, email, tempPassword: invite.tempPassword ?? null }
+			const tempPassword = await inviteClientByEmail(email, projectId)
+			return { invited: true, email, tempPassword: tempPassword ?? null }
 		} catch {
 			return fail(500, { error: DB_ERROR })
 		}
 	}),
-}
+} satisfies Actions

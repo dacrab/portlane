@@ -1,10 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+	escapeHtml,
 	formatDate,
 	formatDateLong,
 	formatDateTime,
+	formatDateYear,
 	formatFileSize,
 	formatMoney,
+	isValidISODate,
 	todayISO,
 } from './format'
 
@@ -47,20 +50,50 @@ describe('date formatting', () => {
 		expect(formatDateLong('2026-06-03')).toBe('June 3, 2026')
 	})
 
+	it('formats a year date', () => {
+		expect(formatDateYear('2026-06-03')).toBe('Jun 3, 2026')
+	})
+
 	it('formats date and time', () => {
 		expect(formatDateTime('2026-06-03T14:30:00')).toBe('Jun 3, 02:30 PM')
+	})
+
+	it('returns an em dash for invalid dates', () => {
+		expect(formatDate('not-a-date')).toBe('—')
+	})
+})
+
+describe('isValidISODate', () => {
+	it('accepts real calendar dates', () => {
+		expect(isValidISODate('2026-02-28')).toBe(true)
+		expect(isValidISODate('2024-02-29')).toBe(true)
+	})
+
+	it('rejects malformed or impossible dates', () => {
+		expect(isValidISODate('2026-2-28')).toBe(false)
+		expect(isValidISODate('2026-02-30')).toBe(false)
+		expect(isValidISODate('2025-02-29')).toBe(false)
+		expect(isValidISODate('2026-06-03T00:00:00')).toBe(false)
+	})
+})
+
+describe('escapeHtml', () => {
+	it('escapes HTML special characters', () => {
+		expect(escapeHtml(`<a href="x">Tom & Jerry's</a>`)).toBe(
+			'&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;',
+		)
 	})
 })
 
 describe('todayISO', () => {
-	it('returns the local calendar date, not the UTC one', () => {
-		const now = new Date()
-		now.setHours(23, 30, 0, 0)
-		vi.setSystemTime(now)
-		const pad = (n: number) => String(n).padStart(2, '0')
-		expect(todayISO()).toBe(
-			`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-		)
+	afterEach(() => {
 		vi.useRealTimers()
+	})
+
+	it('returns the local calendar date, not the UTC one', () => {
+		const now = new Date(2026, 5, 3, 23, 30)
+		vi.useFakeTimers()
+		vi.setSystemTime(now)
+		expect(todayISO()).toBe('2026-06-03')
 	})
 })

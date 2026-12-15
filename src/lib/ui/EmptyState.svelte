@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Component, Snippet } from 'svelte'
+import type { Component } from 'svelte'
 import Button from './Button.svelte'
 
 let {
@@ -7,13 +7,11 @@ let {
 	description,
 	icon,
 	action,
-	children,
 }: {
 	title: string
 	description: string
 	icon?: Component<{ class?: string }>
 	action?: { label: string; href?: string; onClick?: () => void }
-	children?: Snippet
 } = $props()
 </script>
 
@@ -33,5 +31,4 @@ let {
 			{/if}
 		</div>
 	{/if}
-	{@render children?.()}
 </div>

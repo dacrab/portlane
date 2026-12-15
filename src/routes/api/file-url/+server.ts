@@ -11,8 +11,9 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const key = url.searchParams.get('path')
 	if (!key) error(400, 'Missing path')
 
-	const projectId = key.split('/')[0]
-	if (!projectId) error(400, 'Invalid path')
+	const slash = key.indexOf('/')
+	if (slash <= 0 || slash === key.length - 1) error(400, 'Invalid path')
+	const projectId = key.slice(0, slash)
 
 	const db = useDb()
 	const [allowed] = await db

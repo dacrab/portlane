@@ -8,7 +8,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
-		sentrySvelteKit({ autoUploadSourceMaps: Boolean(process.env.VERCEL) }),
+		sentrySvelteKit({ autoUploadSourceMaps: Boolean(process.env['VERCEL']) }),
 		sveltekit({
 			preprocess: vitePreprocess(),
 			adapter: adapter({ regions: ['iad1'] }),
