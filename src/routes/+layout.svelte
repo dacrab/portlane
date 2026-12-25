@@ -1,12 +1,20 @@
 <script lang="ts">
 import '../app.css'
-import { injectAnalytics } from '@vercel/analytics/sveltekit'
-import { injectSpeedInsights } from '@vercel/speed-insights/sveltekit'
+import { inject, pageview } from '@vercel/analytics'
+import { injectSpeedInsights } from '@vercel/speed-insights'
 import { Toaster } from 'svelte-sonner'
+import { page } from '$app/state'
 
 let { children } = $props()
-injectAnalytics()
-injectSpeedInsights()
+inject({ framework: 'sveltekit', disableAutoTrack: true })
+const speedInsights = injectSpeedInsights({ framework: 'sveltekit' })
+
+$effect(() => {
+	const route = page.route.id
+	if (!route) return
+	pageview({ route, path: page.url.pathname })
+	speedInsights?.setRoute(route)
+})
 </script>
 
 <svelte:head>
