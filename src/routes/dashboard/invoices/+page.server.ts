@@ -2,7 +2,6 @@ import { fail } from '@sveltejs/kit'
 import { isValidISODate } from '#lib/domain/format.js'
 import { isInvoiceStatus } from '#lib/domain/status.js'
 import { authed } from '#lib/server/action.js'
-import { dbFail } from '#lib/server/db-errors.js'
 import { num, str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import {
@@ -49,17 +48,13 @@ export const actions = {
 		if (!(await isProjectClient(projectId, clientId)))
 			return fail(400, { error: 'Client is not linked to this project' })
 
-		try {
-			await createInvoice({
-				projectId,
-				clientId,
-				freelancerId: user.userId,
-				amountCents,
-				dueDate,
-			})
-		} catch (e) {
-			return dbFail(e)
-		}
+		await createInvoice({
+			projectId,
+			clientId,
+			freelancerId: user.userId,
+			amountCents,
+			dueDate,
+		})
 		return
 	}),
 

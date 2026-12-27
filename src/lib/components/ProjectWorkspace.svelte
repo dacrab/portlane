@@ -27,7 +27,8 @@ import {
 	formatDateTime,
 	formatFileSize,
 	formatMoney,
-	todayISO,
+	isInvoiceOverdue,
+	isProjectOverdue,
 } from '#lib/domain/format.js'
 import {
 	INVOICE_STATUS_LABEL,
@@ -91,6 +92,12 @@ const totalMinutes = $derived(
 )
 const totalHours = $derived((totalMinutes / 60).toFixed(1))
 
+function formAction(name: string) {
+	return isOwner
+		? `?/${name}`
+		: `?project=${encodeURIComponent(project.id)}&/${name}`
+}
+
 let projectStatus = $state(untrack(() => project.status))
 $effect(() => {
 	projectStatus = project.status
@@ -99,6 +106,7 @@ $effect(() => {
 let comment = $state('')
 let milestoneName = $state('')
 let inviteEmail = $state('')
+let invitedEmail = ''
 let inviting = $state(false)
 let demoInvite = $state<{ email: string; password: string } | null>(null)
 let minutes = $state('')
@@ -107,16 +115,18 @@ let noteBody = $state(untrack(() => note))
 let approvalNote = $state('')
 
 function copyPortalLink() {
-	navigator.clipboard.writeText(
-		`${window.location.origin}/portal?project=${project.id}`,
-	)
-	toast.success('Portal link copied')
+	navigator.clipboard
+		.writeText(`${window.location.origin}/portal?project=${project.id}`)
+		.then(() => toast.success('Portal link copied'))
+		.catch(() => toast.error('Could not copy link'))
 }
 
 function copyDemoInvite() {
 	if (!demoInvite) return
-	navigator.clipboard.writeText(`${demoInvite.email} / ${demoInvite.password}`)
-	toast.success('Demo login copied')
+	navigator.clipboard
+		.writeText(`${demoInvite.email} / ${demoInvite.password}`)
+		.then(() => toast.success('Demo login copied'))
+		.catch(() => toast.error('Could not copy login'))
 }
 
 function exportTime() {
@@ -173,7 +183,7 @@ function exportTime() {
 
 		<div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-muted">
 			{#if project.dueDate}
-				<span class={project.dueDate < todayISO() && project.status !== 'completed' ? 'text-danger' : ''}>
+				<span class={isProjectOverdue(project) ? 'text-danger' : ''}>
 					Due {formatDateLong(project.dueDate)}
 				</span>
 			{/if}
@@ -194,12 +204,12 @@ function exportTime() {
 			<form
 				id="status-form"
 				method="POST"
-				action="?/update_status"
+				action={formAction('update_status')}
 				use:enhance={toastEnhance({ successMsg: 'Status updated' })}
 			>
-				<input type="hidden" name="status" value={projectStatus} />
 				<div class="w-36">
 					<Select
+						name="status"
 						bind:value={projectStatus}
 						items={PROJECT_STATUS_ITEMS}
 						onchange={() => submitForm('status-form')}
@@ -210,7 +220,7 @@ function exportTime() {
 				<IconLinkRegular class="h-3.5 w-3.5" />
 				Portal link
 			</Button>
-			<form id="delete-project-form" method="POST" action="?/delete_project" use:enhance={toastEnhance()}>
+			<form id="delete-project-form" method="POST" action={formAction('delete_project')} use:enhance={toastEnhance()}>
 				<IconButton
 					label="Delete project"
 					onclick={(event: MouseEvent) =>
@@ -242,7 +252,7 @@ function exportTime() {
 					{#each milestones as milestone, index (milestone.id)}
 						<li class="flex items-center gap-3 px-6 py-3">
 							{#if isOwner}
-								<form method="POST" action="?/toggle_milestone" use:enhance={toastEnhance()}>
+								<form method="POST" action={formAction('toggle_milestone')} use:enhance={toastEnhance()}>
 									<input type="hidden" name="id" value={milestone.id} />
 									<button type="submit" class="flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-raised" aria-label={milestone.completed ? 'Mark incomplete' : 'Mark complete'}>
 										{#if milestone.completed}
@@ -268,7 +278,7 @@ function exportTime() {
 								{milestone.name}
 							</span>
 
-							{#if !isOwner && !milestone.completed && milestones[index - 1]?.completed}
+							{#if !isOwner && !milestone.completed && (index === 0 || milestones[index - 1]?.completed)}
 								<span class="flex items-center gap-1 text-[11px] font-medium text-accent">
 									<IconClockRegular class="h-3 w-3" />
 									Up next
@@ -282,7 +292,7 @@ function exportTime() {
 			{#if isOwner}
 				<form
 					method="POST"
-					action="?/add_milestone"
+					action={formAction('add_milestone')}
 					use:enhance={toastEnhance({
 						successMsg: 'Milestone added',
 						beforeUpdate: () => {
@@ -322,7 +332,7 @@ function exportTime() {
 
 				<form
 					method="POST"
-					action="?/log_time"
+					action={formAction('log_time')}
 					use:enhance={toastEnhance({
 						successMsg: 'Time logged',
 						beforeUpdate: () => {
@@ -380,7 +390,7 @@ function exportTime() {
 
 			<form
 				method="POST"
-				action="?/comment"
+				action={formAction('comment')}
 				use:enhance={toastEnhance({
 					successMsg: 'Comment posted',
 					beforeUpdate: () => {
@@ -400,8 +410,8 @@ function exportTime() {
 			<Section title="Invoices" flush>
 				<ul class="divide-y divide-line">
 					{#each invoices as invoice (invoice.id)}
-						{@const overdue = invoice.dueDate !== null && invoice.dueDate < todayISO() && invoice.status !== 'paid'}
-						{@const payable = !isOwner && (invoice.status === 'sent' || invoice.status === 'overdue') && !invoice.stripeSessionId}
+						{@const overdue = isInvoiceOverdue(invoice)}
+						{@const payable = !isOwner && (invoice.status === 'sent' || invoice.status === 'overdue')}
 						<li class="flex items-center gap-3 px-6 py-3.5">
 							<div class="min-w-0 flex-1">
 								<p class="tabular text-[13px] font-medium text-ink">
@@ -413,7 +423,7 @@ function exportTime() {
 							</div>
 
 							{#if payable}
-								<form method="POST" action="?/checkout" use:enhance={checkoutEnhance()}>
+								<form method="POST" action={formAction('checkout')} use:enhance={checkoutEnhance()}>
 									<input type="hidden" name="invoiceId" value={invoice.id} />
 									<Button type="submit" size="sm">Pay</Button>
 								</form>
@@ -446,7 +456,7 @@ function exportTime() {
 								<IconDownloadSimpleRegular class="h-4 w-4" />
 							</IconButton>
 							{#if isOwner}
-								<form method="POST" action="?/delete_file" use:enhance={toastEnhance()}>
+								<form method="POST" action={formAction('delete_file')} use:enhance={toastEnhance()}>
 									<input type="hidden" name="id" value={file.id} />
 									<IconButton
 										label="Delete {file.name}"
@@ -464,7 +474,7 @@ function exportTime() {
 
 			<form
 				method="POST"
-				action="?/upload_file"
+				action={formAction('upload_file')}
 				enctype="multipart/form-data"
 				use:enhance={toastEnhance({ successMsg: 'File uploaded' })}
 				class="border-t border-line px-6 py-3"
@@ -487,7 +497,7 @@ function exportTime() {
 							<li class="flex items-center gap-3 px-6 py-3">
 								<Avatar name={client.name} size={7} />
 								<span class="min-w-0 flex-1 truncate text-[13px] text-body">{client.name}</span>
-								<form method="POST" action="?/remove_client" use:enhance={toastEnhance()}>
+								<form method="POST" action={formAction('remove_client')} use:enhance={toastEnhance()}>
 									<input type="hidden" name="client_id" value={client.id} />
 									<IconButton
 										label="Remove {client.name}"
@@ -504,38 +514,33 @@ function exportTime() {
 
 				<form
 					method="POST"
-					action="?/invite_client"
-					use:enhance={() => {
-						inviting = true
-						return async ({ result, update }) => {
+					action={formAction('invite_client')}
+					use:enhance={toastEnhance({
+						errorMsg: 'Invitation failed',
+						onStart: () => {
+							inviting = true
+						},
+						onFinish: () => {
 							inviting = false
-							const invitedEmail = inviteEmail
+						},
+						beforeUpdate: () => {
+							invitedEmail = inviteEmail
 							inviteEmail = ''
-							await update()
-							if (result.type === 'failure') {
-								toast.error(
-									stringField(result.data, 'error') ?? 'Invitation failed',
-								)
-							} else if (result.type === 'error') {
-								toast.error('Something went wrong')
+						},
+						onSuccess: (data) => {
+							const tempPassword = stringField(data, 'tempPassword')
+							if (tempPassword) {
+								demoInvite = { email: invitedEmail, password: tempPassword }
+								toast.success('Client added', {
+									description: 'Share the demo password shown below.',
+								})
 							} else {
-								const tempPassword =
-									result.type === 'success'
-										? stringField(result.data, 'tempPassword')
-										: null
-								if (tempPassword) {
-									demoInvite = { email: invitedEmail, password: tempPassword }
-									toast.success('Client added', {
-										description: 'Share the demo password shown below.',
-									})
-								} else {
-									toast.success('Client added', {
-										description: 'They can sign in to the portal with this email.',
-									})
-								}
+								toast.success('Client added', {
+									description: 'They can sign in to the portal with this email.',
+								})
 							}
-						}
-					}}
+						},
+					})}
 					class="flex gap-2 border-t border-line px-6 py-3"
 				>
 					<Input name="email" type="email" bind:value={inviteEmail} required placeholder="client@email.com" disabled={inviting} />
@@ -571,7 +576,7 @@ function exportTime() {
 			<Section title="Private notes">
 				<form
 					method="POST"
-					action="?/save_note"
+					action={formAction('save_note')}
 					use:enhance={toastEnhance({ successMsg: 'Note saved' })}
 					class="space-y-3"
 				>
@@ -588,7 +593,7 @@ function exportTime() {
 				</p>
 				<form
 					method="POST"
-					action="?/approve"
+					action={formAction('approve')}
 					use:enhance={toastEnhance({
 						successMsg: 'Response sent',
 						beforeUpdate: () => {
@@ -607,7 +612,7 @@ function exportTime() {
 							type="submit"
 							variant="ghost"
 							size="sm"
-							formaction="?/request_revision"
+							formaction={formAction('request_revision')}
 						>
 							<IconArrowCounterClockwiseRegular class="h-3.5 w-3.5" />
 							Request a revision

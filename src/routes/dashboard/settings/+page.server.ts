@@ -16,7 +16,7 @@ import type { Actions, PageServerLoad } from './$types'
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = requireUser(locals)
 	const profile = await getUserProfile(user.userId)
-	return { profile, email: profile?.email ?? '' }
+	return { profile }
 }
 
 export const actions = {
@@ -47,7 +47,11 @@ export const actions = {
 
 		try {
 			await getAuth().api.changePassword({
-				body: { currentPassword, newPassword: password },
+				body: {
+					currentPassword,
+					newPassword: password,
+					revokeOtherSessions: true,
+				},
 				headers: event.request.headers,
 			})
 		} catch (e) {

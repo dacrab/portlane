@@ -2,6 +2,22 @@ import Stripe from 'stripe'
 import { buildInvoiceLineItems } from '#lib/stripe.js'
 import { STRIPE_SECRET_KEY } from '$app/env/private'
 
+let stripe: Stripe | null = null
+
+export function getStripe(): Stripe {
+	if (!stripe) {
+		const key = STRIPE_SECRET_KEY
+		if (!key) throw new Error('STRIPE_SECRET_KEY is not configured')
+		stripe = new Stripe(key)
+	}
+	return stripe
+}
+
+export async function retrieveCheckoutSession(sessionId: string) {
+	const session = await getStripe().checkout.sessions.retrieve(sessionId)
+	return { status: session.status, url: session.url }
+}
+
 export async function createCheckoutSession(
 	invoice: {
 		id: string
@@ -11,13 +27,7 @@ export async function createCheckoutSession(
 	},
 	urls: { successUrl: string; cancelUrl: string },
 ): Promise<{ url: string; sessionId: string }> {
-	const key = STRIPE_SECRET_KEY
-
-	if (!key) throw new Error('STRIPE_SECRET_KEY is not configured')
-
-	const stripe = new Stripe(key)
-
-	const session = await stripe.checkout.sessions.create({
+	const session = await getStripe().checkout.sessions.create({
 		mode: 'payment',
 		line_items: buildInvoiceLineItems(invoice),
 		client_reference_id: invoice.id,

@@ -5,9 +5,11 @@ import type { InvoiceStatus } from '#lib/domain/status.js'
 import { authed } from '#lib/server/action.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
-import { dbFail } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
-import { createCheckoutSession } from '#lib/server/stripe.js'
+import {
+	createCheckoutSession,
+	retrieveCheckoutSession,
+} from '#lib/server/stripe.js'
 
 export async function createInvoice(input: {
 	projectId: string
@@ -78,10 +80,15 @@ export const checkoutAction: Action = authed(async ({ event, user, form }) => {
 		.limit(1)
 
 	if (!invoice) return fail(404, { error: 'Invoice not found' })
-	if (invoice.stripeSessionId)
-		return fail(400, { error: 'A payment session already exists' })
 	if (invoice.status !== 'sent' && invoice.status !== 'overdue')
 		return fail(400, { error: 'Invoice is not payable' })
+
+	if (invoice.stripeSessionId) {
+		const existing = await retrieveCheckoutSession(invoice.stripeSessionId)
+		if (existing.status === 'open' && existing.url) return { url: existing.url }
+		if (existing.status === 'complete')
+			return fail(400, { error: 'Payment is already processing' })
+	}
 
 	const portalUrl = `${event.url.origin}/portal?project=${invoice.projectId}`
 	const result = await createCheckoutSession(
@@ -100,24 +107,25 @@ export const checkoutAction: Action = authed(async ({ event, user, form }) => {
 	)
 
 	// shortcut: claim happens after Stripe creates the session, so a lost race can leave an unused session; expire it if races become common
-	try {
-		const [claimed] = await db
-			.update(schema.invoices)
-			.set({ stripeSessionId: result.sessionId })
-			.where(
-				and(
-					eq(schema.invoices.id, invoice.id),
-					isNull(schema.invoices.stripeSessionId),
-					inArray(schema.invoices.status, ['sent', 'overdue']),
-				),
-			)
-			.returning({ id: schema.invoices.id })
+	const [claimed] = await db
+		.update(schema.invoices)
+		.set({ stripeSessionId: result.sessionId })
+		.where(
+			and(
+				eq(schema.invoices.id, invoice.id),
+				inArray(schema.invoices.status, ['sent', 'overdue']),
+				invoice.stripeSessionId
+					? or(
+							isNull(schema.invoices.stripeSessionId),
+							eq(schema.invoices.stripeSessionId, invoice.stripeSessionId),
+						)
+					: isNull(schema.invoices.stripeSessionId),
+			),
+		)
+		.returning({ id: schema.invoices.id })
 
-		if (!claimed) {
-			return fail(400, { error: 'A payment session already exists' })
-		}
-	} catch (e) {
-		return dbFail(e)
+	if (!claimed) {
+		return fail(400, { error: 'A payment session already exists' })
 	}
 
 	return { url: result.url }

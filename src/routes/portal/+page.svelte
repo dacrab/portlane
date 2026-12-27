@@ -17,15 +17,17 @@ let { data }: { data: PageData } = $props()
 </script>
 
 {#if data.project}
-	<ProjectWorkspace
-		project={data.project}
-		milestones={data.milestones}
-		files={data.files}
-		comments={data.comments}
-		invoices={data.invoices}
-		role="client"
-		currentUserId={data.user?.userId ?? ''}
-	/>
+	{#key data.project.id}
+		<ProjectWorkspace
+			project={data.project}
+			milestones={data.milestones}
+			files={data.files}
+			comments={data.comments}
+			invoices={data.invoices}
+			role="client"
+			currentUserId={data.user?.userId ?? ''}
+		/>
+	{/key}
 {:else}
 	<PageHeader
 		title="Your projects"

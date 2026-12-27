@@ -37,6 +37,16 @@ export interface ProjectClient {
 	name: string
 }
 
+/** Comment summary shown in the dashboard activity feed. */
+export interface ActivityComment {
+	id: string
+	body: string
+	createdAt: string
+	authorName: string
+	projectId: string
+	projectName: string
+}
+
 export interface TimeEntry {
 	id: string
 	minutes: number

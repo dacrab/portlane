@@ -1,7 +1,8 @@
 <script lang="ts">
 import IconFolderOpenRegular from 'phosphor-icons-svelte/IconFolderOpenRegular.svelte'
 import IconPlusRegular from 'phosphor-icons-svelte/IconPlusRegular.svelte'
-import { formatDate, todayISO } from '#lib/domain/format.js'
+import { toastEnhance } from '#lib/client/enhance.js'
+import { formatDate, isProjectOverdue } from '#lib/domain/format.js'
 import {
 	PROJECT_STATUS_ITEMS,
 	PROJECT_STATUS_LABEL,
@@ -60,13 +61,15 @@ function progress(project: (typeof items)[number]) {
 	<form
 		method="POST"
 		action="?/create"
-		use:enhance={() => {
-			creating = true
-			return async ({ update }) => {
+		use:enhance={toastEnhance({
+			errorMsg: 'Could not create project',
+			onStart: () => {
+				creating = true
+			},
+			onFinish: () => {
 				creating = false
-				await update()
-			}
-		}}
+			},
+		})}
 		class="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6"
 	>
 		<Field label="Project name" for="project-name">
@@ -139,7 +142,7 @@ function progress(project: (typeof items)[number]) {
 			<ul class="divide-y divide-line">
 				{#each visible as project (project.id)}
 					{@const pct = progress(project)}
-					{@const overdue = project.dueDate !== null && project.dueDate < todayISO() && project.status !== 'completed'}
+					{@const overdue = isProjectOverdue(project)}
 					<li>
 						<a
 							href="/dashboard/projects/{project.id}"

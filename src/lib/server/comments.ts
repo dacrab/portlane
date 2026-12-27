@@ -1,15 +1,8 @@
-import { and, desc, eq, gt, ne } from 'drizzle-orm'
+import { and, desc, eq, gt, isNull, ne, or } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
+import type { ActivityComment } from '#lib/domain/types.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
-
-interface ProjectComment {
-	id: string
-	body: string
-	createdAt: string
-	authorName: string
-	projectId: string
-	projectName: string
-}
 
 function baseQuery() {
 	return useDb()
@@ -29,30 +22,28 @@ function baseQuery() {
 		.innerJoin(schema.users, eq(schema.users.id, schema.comments.authorId))
 }
 
-export async function getUnreadComments(
+export function getUnreadComments(
 	freelancerId: string,
-): Promise<ProjectComment[]> {
-	const db = useDb()
-	const [me] = await db
-		.select({ lastRead: schema.users.lastReadCommentsAt })
-		.from(schema.users)
-		.where(eq(schema.users.id, freelancerId))
-		.limit(1)
-
-	const conditions = [
-		eq(schema.projects.freelancerId, freelancerId),
-		ne(schema.comments.authorId, freelancerId),
-	]
-	if (me?.lastRead) conditions.push(gt(schema.comments.createdAt, me.lastRead))
-
+): Promise<ActivityComment[]> {
+	const owner = alias(schema.users, 'owner')
 	return baseQuery()
-		.where(and(...conditions))
+		.innerJoin(owner, eq(owner.id, schema.projects.freelancerId))
+		.where(
+			and(
+				eq(schema.projects.freelancerId, freelancerId),
+				ne(schema.comments.authorId, freelancerId),
+				or(
+					isNull(owner.lastReadCommentsAt),
+					gt(schema.comments.createdAt, owner.lastReadCommentsAt),
+				),
+			),
+		)
 		.orderBy(desc(schema.comments.createdAt))
 }
 
 export function getRecentComments(
 	freelancerId: string,
-): Promise<ProjectComment[]> {
+): Promise<ActivityComment[]> {
 	return baseQuery()
 		.where(eq(schema.projects.freelancerId, freelancerId))
 		.orderBy(desc(schema.comments.createdAt))

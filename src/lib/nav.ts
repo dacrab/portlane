@@ -12,39 +12,45 @@ import IconUsersRegular from 'phosphor-icons-svelte/IconUsersRegular.svelte'
 interface NavItem {
 	href: string
 	label: string
-	R: typeof IconSquaresFourRegular
-	B: typeof IconSquaresFourBold
+	icon: typeof IconSquaresFourRegular
+	iconActive: typeof IconSquaresFourBold
 }
 
 export const navItems: NavItem[] = [
 	{
 		href: '/dashboard',
 		label: 'Dashboard',
-		R: IconSquaresFourRegular,
-		B: IconSquaresFourBold,
+		icon: IconSquaresFourRegular,
+		iconActive: IconSquaresFourBold,
 	},
 	{
 		href: '/dashboard/projects',
 		label: 'Projects',
-		R: IconFolderOpenRegular,
-		B: IconFolderOpenBold,
+		icon: IconFolderOpenRegular,
+		iconActive: IconFolderOpenBold,
 	},
 	{
 		href: '/dashboard/invoices',
 		label: 'Invoices',
-		R: IconFileTextRegular,
-		B: IconFileTextBold,
+		icon: IconFileTextRegular,
+		iconActive: IconFileTextBold,
 	},
 	{
 		href: '/dashboard/clients',
 		label: 'Clients',
-		R: IconUsersRegular,
-		B: IconUsersBold,
+		icon: IconUsersRegular,
+		iconActive: IconUsersBold,
 	},
 	{
 		href: '/dashboard/settings',
 		label: 'Settings',
-		R: IconGearSixRegular,
-		B: IconGearSixBold,
+		icon: IconGearSixRegular,
+		iconActive: IconGearSixBold,
 	},
 ]
+
+export function isNavActive(pathname: string, href: string): boolean {
+	return (
+		pathname === href || (href !== '/dashboard' && pathname.startsWith(href))
+	)
+}

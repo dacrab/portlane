@@ -1,7 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit'
 import { isProjectStatus } from '#lib/domain/status.js'
 import { ownerAction } from '#lib/server/action.js'
-import { dbFail } from '#lib/server/db-errors.js'
 import { int, str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import {
@@ -51,36 +50,24 @@ export const actions = {
 	log_time: ownerAction(async ({ projectId, user, form }) => {
 		const minutes = int(form, 'minutes')
 		if (minutes <= 0) return fail(400, { error: 'Invalid minutes' })
-		try {
-			await logTime(
-				projectId,
-				user.userId,
-				minutes,
-				str(form, 'description') || null,
-			)
-		} catch (e) {
-			return dbFail(e)
-		}
+		await logTime(
+			projectId,
+			user.userId,
+			minutes,
+			str(form, 'description') || null,
+		)
 		return
 	}),
 
 	save_note: ownerAction(async ({ projectId, form }) => {
-		try {
-			await saveProjectNote(projectId, str(form, 'body'))
-		} catch (e) {
-			return dbFail(e)
-		}
+		await saveProjectNote(projectId, str(form, 'body'))
 		return
 	}),
 
 	comment: ownerAction(async ({ projectId, user, form }) => {
 		const body = str(form, 'body')
 		if (!body) return fail(400, { error: 'Comment body is required' })
-		try {
-			await addComment(projectId, user.userId, body)
-		} catch (e) {
-			return dbFail(e)
-		}
+		await addComment(projectId, user.userId, body)
 		return
 	}),
 
@@ -91,11 +78,7 @@ export const actions = {
 	add_milestone: ownerAction(async ({ projectId, form }) => {
 		const name = str(form, 'name')
 		if (!name) return fail(400, { error: 'Name is required' })
-		try {
-			await addMilestone(projectId, name)
-		} catch (e) {
-			return dbFail(e)
-		}
+		await addMilestone(projectId, name)
 		return
 	}),
 
@@ -104,53 +87,32 @@ export const actions = {
 	),
 
 	delete_file: ownerAction(async ({ projectId, form }) => {
-		try {
-			if (!(await deleteProjectFile(projectId, str(form, 'id'))))
-				return fail(404, { error: 'File not found' })
-		} catch (e) {
-			return dbFail(e)
-		}
+		if (!(await deleteProjectFile(projectId, str(form, 'id'))))
+			return fail(404, { error: 'File not found' })
 		return
 	}),
 
 	update_status: ownerAction(async ({ projectId, form }) => {
 		const status = str(form, 'status')
 		if (!isProjectStatus(status)) return fail(400, { error: 'Invalid status' })
-		try {
-			await setProjectStatus(projectId, status)
-		} catch (e) {
-			return dbFail(e)
-		}
+		await setProjectStatus(projectId, status)
 		return
 	}),
 
 	delete_project: ownerAction(async ({ projectId }) => {
-		try {
-			await deleteProject(projectId)
-		} catch (e) {
-			return dbFail(e)
-		}
+		await deleteProject(projectId)
 		redirect(303, '/dashboard/projects')
 	}),
 
 	remove_client: ownerAction(async ({ projectId, form }) => {
-		try {
-			await removeProjectClient(projectId, str(form, 'client_id'))
-		} catch (e) {
-			return dbFail(e)
-		}
-		return
+		await removeProjectClient(projectId, str(form, 'client_id'))
 	}),
 
 	invite_client: ownerAction(async ({ projectId, form }) => {
 		const email = str(form, 'email').toLowerCase()
 		if (!(email && /^\S+@\S+\.\S+$/.test(email)))
 			return fail(400, { error: 'A valid email is required' })
-		try {
-			const tempPassword = await inviteClientByEmail(email, projectId)
-			return { invited: true, email, tempPassword: tempPassword ?? null }
-		} catch (e) {
-			return dbFail(e)
-		}
+		const tempPassword = await inviteClientByEmail(email, projectId)
+		return { invited: true, email, tempPassword: tempPassword ?? null }
 	}),
 } satisfies Actions

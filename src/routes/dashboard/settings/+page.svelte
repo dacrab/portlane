@@ -3,6 +3,7 @@ import { toast } from 'svelte-sonner'
 import { PASSWORD_MIN_LENGTH } from '#lib/constants.js'
 import Avatar from '#lib/ui/Avatar.svelte'
 import Button from '#lib/ui/Button.svelte'
+import { confirmDeleteFromEvent } from '#lib/ui/confirm.js'
 import Field from '#lib/ui/Field.svelte'
 import Input from '#lib/ui/Input.svelte'
 import PageHeader from '#lib/ui/PageHeader.svelte'
@@ -12,6 +13,8 @@ import type { ActionData, PageData } from './$types'
 
 let { data, form }: { data: PageData; form: ActionData } = $props()
 
+const email = $derived(data.profile?.email ?? '')
+
 $effect(() => {
 	if (form?.['profile_saved']) toast.success('Profile updated')
 	if (typeof form?.['profile_error'] === 'string')
@@ -20,21 +23,6 @@ $effect(() => {
 	if (typeof form?.['password_error'] === 'string')
 		toast.error(form['password_error'])
 })
-
-let deleteForm: HTMLFormElement | undefined
-
-function confirmDeleteAccount() {
-	toast('Delete your account?', {
-		description:
-			'All projects, files, and data will be permanently removed. This cannot be undone.',
-		action: {
-			label: 'Delete account',
-			onClick: () => deleteForm?.requestSubmit(),
-		},
-		cancel: { label: 'Cancel', onClick: () => {} },
-		duration: 12000,
-	})
-}
 </script>
 
 <div class="space-y-8">
@@ -43,12 +31,12 @@ function confirmDeleteAccount() {
 	<div class="grid items-start gap-6 lg:grid-cols-2">
 		<Section title="Profile">
 			<div class="mb-6 flex items-center gap-4">
-				<Avatar name={data.profile?.name ?? data.email ?? '?'} size={11} />
+				<Avatar name={data.profile?.name ?? email} size={11} />
 				<div class="min-w-0">
 					<p class="truncate text-[13px] font-medium text-ink">
 						{data.profile?.name ?? 'No name set'}
 					</p>
-					<p class="truncate text-[11px] text-muted">{data.email}</p>
+					<p class="truncate text-[11px] text-muted">{email}</p>
 				</div>
 			</div>
 
@@ -57,7 +45,7 @@ function confirmDeleteAccount() {
 					<Input id="name" name="name" type="text" required value={data.profile?.name ?? ''} />
 				</Field>
 				<Field label="Email" for="email-display" hint="Email cannot be changed here.">
-					<Input id="email-display" type="email" disabled value={data.email} />
+					<Input id="email-display" type="email" disabled value={email} />
 				</Field>
 				<div class="border-t border-line pt-4">
 					<Button type="submit" size="sm">Save changes</Button>
@@ -111,8 +99,18 @@ function confirmDeleteAccount() {
 		<p class="text-[13px] leading-relaxed text-muted">
 			Permanently removes your account, projects, files, and invoices. This cannot be undone.
 		</p>
-		<form bind:this={deleteForm} method="POST" action="?/delete_account" use:enhance class="mt-4">
-			<Button type="button" variant="danger" size="sm" onclick={confirmDeleteAccount}>
+		<form method="POST" action="?/delete_account" use:enhance class="mt-4">
+			<Button
+				type="button"
+				variant="danger"
+				size="sm"
+				onclick={(event: MouseEvent) =>
+					confirmDeleteFromEvent(
+						'All projects, files, and data will be permanently removed. This cannot be undone.',
+						event,
+						'Delete account',
+					)}
+			>
 				Delete account
 			</Button>
 		</form>

@@ -1,20 +1,20 @@
 import { error } from '@sveltejs/kit'
 import { and, eq } from 'drizzle-orm'
-import Stripe from 'stripe'
+import type Stripe from 'stripe'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
 import { pgErrorCode } from '#lib/server/db-errors.js'
+import { getStripe } from '#lib/server/stripe.js'
 import { extractPaidSession } from '#lib/server/stripe-webhook.js'
 import { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } from '$app/env/private'
 import type { RequestHandler } from './$types'
 
 export const POST: RequestHandler = async ({ request }) => {
 	const secret = STRIPE_WEBHOOK_SECRET
-	const stripeKey = STRIPE_SECRET_KEY
 
-	if (!(secret && stripeKey)) error(500, 'Stripe is not configured')
+	if (!(secret && STRIPE_SECRET_KEY)) error(500, 'Stripe is not configured')
 
-	const stripe = new Stripe(stripeKey)
+	const stripe = getStripe()
 	const sig = request.headers.get('stripe-signature')
 
 	if (!sig) error(400, 'Missing stripe-signature header')

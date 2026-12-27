@@ -5,12 +5,12 @@ import IconFolderOpenRegular from 'phosphor-icons-svelte/IconFolderOpenRegular.s
 import IconPlusRegular from 'phosphor-icons-svelte/IconPlusRegular.svelte'
 import IconXRegular from 'phosphor-icons-svelte/IconXRegular.svelte'
 import { onMount } from 'svelte'
+import CommentSummary from '#lib/components/CommentSummary.svelte'
 import { LOCALE } from '#lib/constants.js'
 import {
 	formatDate,
-	formatDateTime,
 	formatMoney,
-	todayISO,
+	isProjectOverdue,
 } from '#lib/domain/format.js'
 import {
 	PROJECT_STATUS_LABEL,
@@ -23,21 +23,22 @@ import EmptyState from '#lib/ui/EmptyState.svelte'
 import PageHeader from '#lib/ui/PageHeader.svelte'
 import Section from '#lib/ui/Section.svelte'
 import Stat from '#lib/ui/Stat.svelte'
-import { browser } from '$app/env'
 import { refreshAll } from '$app/navigation'
 import type { PageData } from './$types'
 
 let { data }: { data: PageData } = $props()
 
+let onboardingDismissed = $state(false)
+
 onMount(() => {
+	onboardingDismissed = localStorage.getItem('onboarding_dismissed') === '1'
 	if (data.unreadCommentRows.length > 0) {
-		fetch('?/mark_read', { method: 'POST' }).then(() => refreshAll())
+		fetch('?/mark_read', {
+			method: 'POST',
+			body: new URLSearchParams(),
+		}).then(() => refreshAll())
 	}
 })
-
-let onboardingDismissed = $state(
-	browser && localStorage.getItem('onboarding_dismissed') === '1',
-)
 
 function dismissOnboarding() {
 	localStorage.setItem('onboarding_dismissed', '1')
@@ -99,22 +100,7 @@ const today = $derived(
 		>
 			<ul class="divide-y divide-line">
 				{#each data.unreadCommentRows as comment (comment.id)}
-					<li>
-						<a
-							href="/dashboard/projects/{comment.projectId}"
-							class="flex items-start gap-3 px-6 py-4 transition-colors hover:bg-raised"
-						>
-							<Avatar name={comment.authorName} size={7} />
-							<div class="min-w-0 flex-1">
-								<p class="text-xs text-muted">
-									<span class="font-medium text-ink">{comment.authorName}</span>
-									on <span class="font-medium text-ink">{comment.projectName}</span>
-								</p>
-								<p class="mt-1 truncate text-[13px] text-body">{comment.body}</p>
-								<p class="mt-1 text-[11px] text-faint">{formatDateTime(comment.createdAt)}</p>
-							</div>
-						</a>
-					</li>
+					<li><CommentSummary {comment} /></li>
 				{/each}
 			</ul>
 		</Section>
@@ -175,7 +161,7 @@ const today = $derived(
 			{:else}
 				<ul class="divide-y divide-line">
 					{#each data.projects as project (project.id)}
-						{@const overdue = project.dueDate !== null && project.dueDate < todayISO() && project.status !== 'completed'}
+						{@const overdue = isProjectOverdue(project)}
 						<li>
 							<a
 								href="/dashboard/projects/{project.id}"
@@ -216,17 +202,7 @@ const today = $derived(
 			{:else}
 				<ul class="divide-y divide-line">
 					{#each data.activity as item (item.id)}
-						<li class="flex items-start gap-2.5 px-6 py-4">
-							<Avatar name={item.authorName} size={6} />
-							<div class="min-w-0 flex-1">
-								<p class="text-[11px] text-muted">
-									<span class="font-medium text-ink">{item.authorName}</span>
-									on {item.projectName}
-								</p>
-								<p class="mt-1 truncate text-[13px] text-body">{item.body}</p>
-								<p class="mt-1 text-[11px] text-faint">{formatDateTime(item.createdAt)}</p>
-							</div>
-						</li>
+						<li><CommentSummary comment={item} /></li>
 					{/each}
 				</ul>
 			{/if}

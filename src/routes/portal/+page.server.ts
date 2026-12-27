@@ -1,6 +1,5 @@
 import { error, fail } from '@sveltejs/kit'
 import { clientAction } from '#lib/server/action.js'
-import { dbFail } from '#lib/server/db-errors.js'
 import { str } from '#lib/server/form.js'
 import { requireUser } from '#lib/server/guard.js'
 import { checkoutAction } from '#lib/server/invoice-actions.js'
@@ -55,30 +54,16 @@ export const actions = {
 	comment: clientAction(async ({ projectId, user, form }) => {
 		const body = str(form, 'body')
 		if (!body) return fail(400, { error: 'Message body is required' })
-		try {
-			await addComment(projectId, user.userId, body)
-		} catch (e) {
-			return dbFail(e)
-		}
+		await addComment(projectId, user.userId, body)
 		return
 	}),
 
 	approve: clientAction(async ({ projectId, user, form }) => {
-		try {
-			await approveProject(projectId, user.userId, str(form, 'note'))
-		} catch (e) {
-			return dbFail(e)
-		}
-		return
+		await approveProject(projectId, user.userId, str(form, 'note'))
 	}),
 
 	request_revision: clientAction(async ({ projectId, user, form }) => {
-		try {
-			await requestRevision(projectId, user.userId, str(form, 'note'))
-		} catch (e) {
-			return dbFail(e)
-		}
-		return
+		await requestRevision(projectId, user.userId, str(form, 'note'))
 	}),
 
 	upload_file: clientAction(({ projectId, user, form }) =>

@@ -41,7 +41,10 @@ const issued = $derived(formatDateLong(invoice.createdAt))
 				variant="ghost"
 				size="sm"
 				onclick={() =>
-					navigator.clipboard.writeText(page.url.href).then(() => toast.success('Link copied'))}
+					navigator.clipboard
+						.writeText(page.url.href)
+						.then(() => toast.success('Link copied'))
+						.catch(() => toast.error('Could not copy link'))}
 			>
 				Copy link
 			</Button>

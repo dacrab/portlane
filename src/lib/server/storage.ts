@@ -46,7 +46,7 @@ export async function putObject(
 	key: string,
 	body: Buffer,
 	contentType: string,
-): Promise<string> {
+): Promise<void> {
 	await useS3().send(
 		new PutObjectCommand({
 			Bucket: bucket(),
@@ -55,7 +55,6 @@ export async function putObject(
 			ContentType: contentType,
 		}),
 	)
-	return key
 }
 
 export async function deleteObjects(keys: string[]): Promise<void> {
@@ -68,6 +67,16 @@ export async function deleteObjects(keys: string[]): Promise<void> {
 				},
 			}),
 		)
+	}
+}
+
+/** Best-effort cleanup; failed deletes are left for the storage sweep. */
+export async function deleteObjectsQuietly(keys: string[]): Promise<void> {
+	try {
+		await deleteObjects(keys)
+	} catch (error) {
+		// biome-ignore lint/suspicious/noConsole: cleanup failures belong in server logs
+		console.warn('[storage] failed to delete objects', error)
 	}
 }
 

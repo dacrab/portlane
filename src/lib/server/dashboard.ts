@@ -1,4 +1,4 @@
-import { and, count, countDistinct, eq, sum } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
 
@@ -12,42 +12,21 @@ interface DashboardStats {
 export async function getDashboardStats(
 	freelancerId: string,
 ): Promise<DashboardStats> {
-	const db = useDb()
-	const [revenueRows, invoiceRows, clientRows, profileRows] = await Promise.all(
-		[
-			db
-				.select({ total: sum(schema.invoices.amountCents) })
-				.from(schema.invoices)
-				.where(
-					and(
-						eq(schema.invoices.freelancerId, freelancerId),
-						eq(schema.invoices.status, 'paid'),
-					),
-				),
-			db
-				.select({ total: count() })
-				.from(schema.invoices)
-				.where(eq(schema.invoices.freelancerId, freelancerId)),
-			db
-				.select({ total: countDistinct(schema.projectClients.clientId) })
-				.from(schema.projectClients)
-				.innerJoin(
-					schema.projects,
-					eq(schema.projects.id, schema.projectClients.projectId),
-				)
-				.where(eq(schema.projects.freelancerId, freelancerId)),
-			db
-				.select({ name: schema.users.name })
-				.from(schema.users)
-				.where(eq(schema.users.id, freelancerId))
-				.limit(1),
-		],
-	)
+	const [row] = await useDb()
+		.select({
+			revenue: sql<number>`coalesce((select sum(${schema.invoices.amountCents}) from ${schema.invoices} where ${schema.invoices.freelancerId} = ${freelancerId} and ${schema.invoices.status} = 'paid'), 0)::int`,
+			totalInvoices: sql<number>`(select count(*) from ${schema.invoices} where ${schema.invoices.freelancerId} = ${freelancerId})::int`,
+			totalClients: sql<number>`(select count(distinct pc.client_id) from ${schema.projectClients} pc inner join ${schema.projects} p on p.id = pc.project_id where p.freelancer_id = ${freelancerId})::int`,
+			profileName: schema.users.name,
+		})
+		.from(schema.users)
+		.where(eq(schema.users.id, freelancerId))
+		.limit(1)
 
 	return {
-		revenue: Number(revenueRows[0]?.total ?? 0),
-		totalInvoices: Number(invoiceRows[0]?.total ?? 0),
-		totalClients: Number(clientRows[0]?.total ?? 0),
-		profileName: profileRows[0]?.name ?? '',
+		revenue: Number(row?.revenue ?? 0),
+		totalInvoices: Number(row?.totalInvoices ?? 0),
+		totalClients: Number(row?.totalClients ?? 0),
+		profileName: row?.profileName ?? '',
 	}
 }

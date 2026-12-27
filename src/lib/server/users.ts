@@ -1,13 +1,12 @@
-import { eq } from 'drizzle-orm'
+import { eq, or } from 'drizzle-orm'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
-import { deleteObjects } from '#lib/server/storage.js'
+import { deleteObjectsQuietly } from '#lib/server/storage.js'
 
 export async function getUserProfile(userId: string) {
 	const db = useDb()
 	const [profile] = await db
 		.select({
-			id: schema.users.id,
 			name: schema.users.name,
 			email: schema.users.email,
 		})
@@ -20,7 +19,7 @@ export async function getUserProfile(userId: string) {
 export async function updateUserName(userId: string, name: string) {
 	await useDb()
 		.update(schema.users)
-		.set({ name })
+		.set({ name, updatedAt: new Date().toISOString() })
 		.where(eq(schema.users.id, userId))
 }
 
@@ -29,21 +28,14 @@ export async function deleteUserAccount(userId: string) {
 	const uploads = await db
 		.select({ storagePath: schema.files.storagePath })
 		.from(schema.files)
-		.where(eq(schema.files.uploadedBy, userId))
+		.innerJoin(schema.projects, eq(schema.projects.id, schema.files.projectId))
+		.where(
+			or(
+				eq(schema.files.uploadedBy, userId),
+				eq(schema.projects.freelancerId, userId),
+			),
+		)
 
-	await db.batch([
-		db.delete(schema.comments).where(eq(schema.comments.authorId, userId)),
-		db.delete(schema.files).where(eq(schema.files.uploadedBy, userId)),
-		db.delete(schema.timeEntries).where(eq(schema.timeEntries.userId, userId)),
-		db.delete(schema.invoices).where(eq(schema.invoices.freelancerId, userId)),
-		db.delete(schema.invoices).where(eq(schema.invoices.clientId, userId)),
-		db.delete(schema.projects).where(eq(schema.projects.freelancerId, userId)),
-		db.delete(schema.users).where(eq(schema.users.id, userId)),
-	])
-
-	if (uploads.length > 0) {
-		try {
-			await deleteObjects(uploads.map((f) => f.storagePath))
-		} catch {}
-	}
+	await db.delete(schema.users).where(eq(schema.users.id, userId))
+	await deleteObjectsQuietly(uploads.map((f) => f.storagePath))
 }

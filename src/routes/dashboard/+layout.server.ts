@@ -9,7 +9,6 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	const unreadCommentRows = await getUnreadComments(locals.user.userId)
 
 	return {
-		user: locals.user,
 		unreadComments: unreadCommentRows.length,
 		unreadCommentRows,
 	}

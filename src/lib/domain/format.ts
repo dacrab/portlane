@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY, LOCALE } from '#lib/constants.js'
+import type { InvoiceStatus, ProjectStatus } from './status.js'
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -86,6 +87,28 @@ export function todayISO(): string {
 	const date = new Date()
 	const pad = (value: number) => String(value).padStart(2, '0')
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+export function isProjectOverdue(project: {
+	dueDate: string | null
+	status: ProjectStatus
+}): boolean {
+	return (
+		project.dueDate !== null &&
+		project.dueDate < todayISO() &&
+		project.status !== 'completed'
+	)
+}
+
+export function isInvoiceOverdue(invoice: {
+	dueDate: string | null
+	status: InvoiceStatus
+}): boolean {
+	return (
+		invoice.dueDate !== null &&
+		invoice.dueDate < todayISO() &&
+		(invoice.status === 'sent' || invoice.status === 'overdue')
+	)
 }
 
 export function escapeHtml(value: string): string {

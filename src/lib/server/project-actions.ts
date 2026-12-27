@@ -6,10 +6,9 @@ import type { ProjectStatus } from '#lib/domain/status.js'
 import { sendPasswordSetupEmail } from '#lib/server/auth.js'
 import * as schema from '#lib/server/db/schema.js'
 import { useDb } from '#lib/server/db.js'
-import { dbFail } from '#lib/server/db-errors.js'
 import { isDemoMode } from '#lib/server/demo.js'
 import { formFile } from '#lib/server/form.js'
-import { deleteObjects, putObject } from '#lib/server/storage.js'
+import { deleteObjectsQuietly, putObject } from '#lib/server/storage.js'
 
 export async function createProject(input: {
 	name: string
@@ -103,42 +102,53 @@ export async function removeProjectClient(projectId: string, clientId: string) {
 		)
 }
 
-export async function approveProject(
+async function recordClientResponse(
 	projectId: string,
 	authorId: string,
 	note: string,
+	status: ProjectStatus,
+	label: string,
 ) {
 	const db = useDb()
 	await db.batch([
 		db.insert(schema.comments).values({
 			projectId,
 			authorId,
-			body: note ? `Approved — ${note}` : 'Approved',
+			body: note ? `${label} — ${note}` : label,
 		}),
 		db
 			.update(schema.projects)
-			.set({ status: 'completed' })
+			.set({ status })
 			.where(eq(schema.projects.id, projectId)),
 	])
 }
 
-export async function requestRevision(
+export function approveProject(
 	projectId: string,
 	authorId: string,
 	note: string,
 ) {
-	const db = useDb()
-	await db.batch([
-		db.insert(schema.comments).values({
-			projectId,
-			authorId,
-			body: note ? `Revision requested — ${note}` : 'Revision requested',
-		}),
-		db
-			.update(schema.projects)
-			.set({ status: 'review' })
-			.where(eq(schema.projects.id, projectId)),
-	])
+	return recordClientResponse(
+		projectId,
+		authorId,
+		note,
+		'completed',
+		'Approved',
+	)
+}
+
+export function requestRevision(
+	projectId: string,
+	authorId: string,
+	note: string,
+) {
+	return recordClientResponse(
+		projectId,
+		authorId,
+		note,
+		'review',
+		'Revision requested',
+	)
 }
 
 const ALLOWED_MIME_PREFIXES = [
@@ -158,7 +168,7 @@ const BLOCKED_MIME_TYPES = new Set([
 
 class FileUploadError extends Error {
 	constructor(
-		readonly code: 'too_large' | 'unsupported_type',
+		readonly status: 413 | 415,
 		message: string,
 	) {
 		super(message)
@@ -171,38 +181,25 @@ async function uploadProjectFile(
 	file: File,
 ) {
 	if (file.size > MAX_FILE_SIZE)
-		throw new FileUploadError(
-			'too_large',
-			'File exceeds maximum size of 100 MB',
-		)
+		throw new FileUploadError(413, 'File exceeds maximum size of 100 MB')
 
 	if (!file.type)
-		throw new FileUploadError(
-			'unsupported_type',
-			'File type could not be determined',
-		)
+		throw new FileUploadError(415, 'File type could not be determined')
 
 	const allowed = ALLOWED_MIME_PREFIXES.some((p) => file.type.startsWith(p))
 	if (!allowed || BLOCKED_MIME_TYPES.has(file.type))
-		throw new FileUploadError(
-			'unsupported_type',
-			`File type "${file.type}" is not supported`,
-		)
+		throw new FileUploadError(415, `File type "${file.type}" is not supported`)
 
 	const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
 	const key = `${projectId}/${crypto.randomUUID()}-${safeName}`
 
-	const storagePath = await putObject(
-		key,
-		Buffer.from(await file.arrayBuffer()),
-		file.type,
-	)
+	await putObject(key, Buffer.from(await file.arrayBuffer()), file.type)
 
 	await useDb().insert(schema.files).values({
 		projectId,
 		uploadedBy: userId,
 		name: file.name,
-		storagePath,
+		storagePath: key,
 		sizeBytes: file.size,
 	})
 }
@@ -217,11 +214,9 @@ export async function handleUploadFileAction(
 	try {
 		await uploadProjectFile(projectId, userId, file)
 	} catch (e) {
-		if (e instanceof FileUploadError) {
-			const status = e.code === 'too_large' ? 413 : 415
-			return fail(status, { error: e.message })
-		}
-		return dbFail(e)
+		if (e instanceof FileUploadError)
+			return fail(e.status, { error: e.message })
+		throw e
 	}
 	return
 }
@@ -236,9 +231,7 @@ export async function deleteProjectFile(projectId: string, fileId: string) {
 
 	if (!file) return false
 
-	try {
-		await deleteObjects([file.storagePath])
-	} catch {}
+	await deleteObjectsQuietly([file.storagePath])
 	return true
 }
 
@@ -259,7 +252,7 @@ export async function inviteClientByEmail(
 ): Promise<string | undefined> {
 	const db = useDb()
 
-	const [created] = await db
+	const [client] = await db
 		.insert(schema.users)
 		.values({
 			email,
@@ -267,19 +260,13 @@ export async function inviteClientByEmail(
 			role: 'client',
 			emailVerified: true,
 		})
-		.onConflictDoNothing({ target: schema.users.email })
+		.onConflictDoUpdate({
+			target: schema.users.email,
+			set: { email: schema.users.email },
+		})
 		.returning({ id: schema.users.id })
-
-	let clientId = created?.id
-	if (!clientId) {
-		const [existing] = await db
-			.select({ id: schema.users.id })
-			.from(schema.users)
-			.where(eq(schema.users.email, email))
-			.limit(1)
-		clientId = existing?.id
-	}
-	if (!clientId) throw new Error('Failed to create user')
+	if (!client) throw new Error('Failed to create user')
+	const clientId = client.id
 
 	await db
 		.insert(schema.projectClients)

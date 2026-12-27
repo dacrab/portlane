@@ -2,7 +2,6 @@
 import IconArrowRightRegular from 'phosphor-icons-svelte/IconArrowRightRegular.svelte'
 import IconFileTextRegular from 'phosphor-icons-svelte/IconFileTextRegular.svelte'
 import IconTrashRegular from 'phosphor-icons-svelte/IconTrashRegular.svelte'
-import { toast } from 'svelte-sonner'
 import { submitForm, toastEnhance } from '#lib/client/enhance.js'
 import { formatDate, formatMoney } from '#lib/domain/format.js'
 import {
@@ -10,7 +9,6 @@ import {
 	INVOICE_STATUS_LABEL,
 	INVOICE_STATUS_TONE,
 } from '#lib/domain/status.js'
-import { stringField } from '#lib/records.js'
 import Badge from '#lib/ui/Badge.svelte'
 import Button from '#lib/ui/Button.svelte'
 import { confirmDeleteFromEvent } from '#lib/ui/confirm.js'
@@ -169,8 +167,8 @@ const stats = $derived({
 								use:enhance={toastEnhance({ successMsg: 'Status updated' })}
 							>
 								<input type="hidden" name="id" value={invoice.id} />
-								<input type="hidden" name="status" value={invoice.status} />
 								<Select
+									name="status"
 									value={invoice.status}
 									items={INVOICE_STATUS_ITEMS}
 									onchange={(value: string) => {
@@ -195,18 +193,10 @@ const stats = $derived({
 						<form
 							method="POST"
 							action="?/delete"
-							use:enhance={() => async ({ result, update }) => {
-								await update()
-								if (result.type === 'success') {
-									toast.success('Invoice deleted')
-									return
-								}
-								if (result.type === 'failure') {
-									toast.error(stringField(result.data, 'error') ?? 'Delete failed')
-								} else if (result.type === 'error') {
-									toast.error('Something went wrong')
-								}
-							}}
+							use:enhance={toastEnhance({
+								successMsg: 'Invoice deleted',
+								errorMsg: 'Delete failed',
+							})}
 						>
 							<input type="hidden" name="id" value={invoice.id} />
 							<IconButton

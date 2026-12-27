@@ -32,44 +32,47 @@ export async function getFreelancerInvoices(freelancerId: string) {
 }
 
 export async function getInvoiceProjects(freelancerId: string) {
-	const db = useDb()
-	const projects = await db
-		.select({ id: schema.projects.id, name: schema.projects.name })
+	const rows = await useDb()
+		.select({
+			projectId: schema.projects.id,
+			projectName: schema.projects.name,
+			clientId: schema.users.id,
+			clientName: schema.users.name,
+		})
 		.from(schema.projects)
+		.leftJoin(
+			schema.projectClients,
+			eq(schema.projectClients.projectId, schema.projects.id),
+		)
+		.leftJoin(schema.users, eq(schema.users.id, schema.projectClients.clientId))
 		.where(
 			and(
 				eq(schema.projects.freelancerId, freelancerId),
 				ne(schema.projects.status, 'archived'),
 			),
 		)
+		.orderBy(schema.projects.name, schema.users.name)
 
-	const projectIds = projects.map((p) => p.id)
-	const links = projectIds.length
-		? await db
-				.select({
-					projectId: schema.projectClients.projectId,
-					id: schema.projectClients.clientId,
-					name: schema.users.name,
-				})
-				.from(schema.projectClients)
-				.innerJoin(
-					schema.users,
-					eq(schema.users.id, schema.projectClients.clientId),
-				)
-				.where(inArray(schema.projectClients.projectId, projectIds))
-		: []
-
-	const clientsByProject = new Map<string, { id: string; name: string }[]>()
-	for (const link of links) {
-		const list = clientsByProject.get(link.projectId) ?? []
-		list.push({ id: link.id, name: link.name })
-		clientsByProject.set(link.projectId, list)
+	const projects = new Map<
+		string,
+		{
+			id: string
+			name: string
+			clients: { id: string; name: string }[]
+		}
+	>()
+	for (const row of rows) {
+		const project = projects.get(row.projectId) ?? {
+			id: row.projectId,
+			name: row.projectName,
+			clients: [],
+		}
+		if (row.clientId && row.clientName) {
+			project.clients.push({ id: row.clientId, name: row.clientName })
+		}
+		projects.set(row.projectId, project)
 	}
-
-	return projects.map((p) => ({
-		...p,
-		clients: clientsByProject.get(p.id) ?? [],
-	}))
+	return [...projects.values()]
 }
 
 export async function getInvoiceById(invoiceId: string) {
@@ -106,6 +109,7 @@ export async function getClientProjectInvoices(
 			and(
 				eq(schema.invoices.projectId, projectId),
 				eq(schema.invoices.clientId, clientId),
+				ne(schema.invoices.status, 'draft'),
 			),
 		)
 		.orderBy(desc(schema.invoices.createdAt))

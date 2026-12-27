@@ -14,15 +14,16 @@ export const GET: RequestHandler = async ({ request }) => {
 		.select({ storagePath: schema.files.storagePath })
 		.from(schema.files)
 
+	const objects = await listObjects()
 	const orphans = findOrphanObjects(
-		await listObjects(),
+		objects,
 		rows.map((r) => r.storagePath),
 		new Date(),
 	)
 	await deleteObjects(orphans.map((o) => o.key))
 
 	const summary = {
-		scanned: rows.length,
+		scanned: objects.length,
 		orphans: orphans.length,
 		deleted: orphans.length,
 	}

@@ -188,22 +188,21 @@ export async function getProjectFiles(
 		.orderBy(desc(schema.files.createdAt))
 }
 
-export async function getProjectComments(
+export function getProjectComments(
 	projectId: string,
 ): Promise<ProjectComment[]> {
-	const rows = await useDb()
-		.select()
+	return useDb()
+		.select({
+			id: schema.comments.id,
+			body: schema.comments.body,
+			createdAt: schema.comments.createdAt,
+			authorId: schema.comments.authorId,
+			name: schema.users.name,
+		})
 		.from(schema.comments)
 		.innerJoin(schema.users, eq(schema.users.id, schema.comments.authorId))
 		.where(eq(schema.comments.projectId, projectId))
 		.orderBy(schema.comments.createdAt)
-	return rows.map((r) => ({
-		id: r.comment.id,
-		body: r.comment.body,
-		createdAt: r.comment.createdAt,
-		authorId: r.comment.authorId,
-		name: r.user.name,
-	}))
 }
 
 export async function getProjectTimeEntries(

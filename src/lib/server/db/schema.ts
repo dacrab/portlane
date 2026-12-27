@@ -196,7 +196,7 @@ export const files = pgTable(
 			.references(() => projects.id, { onDelete: 'cascade' }),
 		uploadedBy: text('uploaded_by')
 			.notNull()
-			.references(() => users.id),
+			.references(() => users.id, { onDelete: 'cascade' }),
 		name: text('name').notNull(),
 		storagePath: text('storage_path').notNull(),
 		sizeBytes: bigint('size_bytes', { mode: 'number' }),
@@ -223,7 +223,7 @@ export const comments = pgTable(
 			.references(() => projects.id, { onDelete: 'cascade' }),
 		authorId: text('author_id')
 			.notNull()
-			.references(() => users.id),
+			.references(() => users.id, { onDelete: 'cascade' }),
 		body: text('body').notNull(),
 		createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
 			.defaultNow()
@@ -243,10 +243,10 @@ export const invoices = pgTable(
 		projectId: text('project_id').notNull(),
 		freelancerId: text('freelancer_id')
 			.notNull()
-			.references(() => users.id),
+			.references(() => users.id, { onDelete: 'cascade' }),
 		clientId: text('client_id')
 			.notNull()
-			.references(() => users.id),
+			.references(() => users.id, { onDelete: 'cascade' }),
 		amountCents: integer('amount_cents').notNull(),
 		currency: text('currency').default(DEFAULT_CURRENCY).notNull(),
 		status: text('status').$type<InvoiceStatus>().default('draft').notNull(),
@@ -278,7 +278,6 @@ export const invoices = pgTable(
 			table.freelancerId,
 			table.createdAt,
 		),
-		index('idx_invoice_client_created').on(table.clientId, table.createdAt),
 		index('idx_invoice_project_client_created').on(
 			table.projectId,
 			table.clientId,
@@ -306,7 +305,7 @@ export const timeEntries = pgTable(
 			.references(() => projects.id, { onDelete: 'cascade' }),
 		userId: text('user_id')
 			.notNull()
-			.references(() => users.id),
+			.references(() => users.id, { onDelete: 'cascade' }),
 		description: text('description'),
 		minutes: integer('minutes').notNull(),
 		loggedAt: date('logged_at', { mode: 'string' }).defaultNow().notNull(),

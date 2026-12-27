@@ -5,7 +5,7 @@ import IconSunRegular from 'phosphor-icons-svelte/IconSunRegular.svelte'
 import { onMount } from 'svelte'
 import { authClient } from '#lib/auth-client.js'
 import type { SessionUser } from '#lib/domain/types.js'
-import { navItems } from '#lib/nav.js'
+import { isNavActive, navItems } from '#lib/nav.js'
 import Logo from '#lib/ui/Logo.svelte'
 import { goto } from '$app/navigation'
 import { page } from '$app/state'
@@ -32,15 +32,8 @@ async function signOut() {
 	goto('/')
 }
 
-const primary = navItems.slice(0, 4)
-const secondary = navItems.slice(4)
-
-function isActive(href: string) {
-	return (
-		page.url.pathname === href ||
-		(href !== '/dashboard' && page.url.pathname.startsWith(href))
-	)
-}
+const primaryItems = navItems.slice(0, 4)
+const secondaryItems = navItems.slice(4)
 </script>
 
 <aside class="flex h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface">
@@ -55,9 +48,9 @@ function isActive(href: string) {
 				class="group flex h-9 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors {active ? 'bg-accent/10 font-medium text-accent' : 'text-body hover:bg-raised hover:text-ink'}"
 			>
 				{#if active}
-					<item.B class="h-4 w-4 shrink-0" />
+					<item.iconActive class="h-4 w-4 shrink-0" />
 				{:else}
-					<item.R class="h-4 w-4 shrink-0 text-muted group-hover:text-ink" />
+					<item.icon class="h-4 w-4 shrink-0 text-muted group-hover:text-ink" />
 				{/if}
 				<span class="flex-1">{item.label}</span>
 				{#if item.href === '/dashboard' && unreadComments > 0}
@@ -72,15 +65,15 @@ function isActive(href: string) {
 	<nav class="flex-1 px-3 py-4">
 		<p class="mb-2 px-2 text-[11px] font-medium text-faint">Workspace</p>
 		<ul class="space-y-0.5">
-			{#each primary as item (item.href)}
-				{@render navLink(item, isActive(item.href))}
+			{#each primaryItems as item (item.href)}
+				{@render navLink(item, isNavActive(page.url.pathname, item.href))}
 			{/each}
 		</ul>
 	</nav>
 
 	<div class="border-t border-line p-3">
 		<ul class="space-y-0.5">
-			{#each secondary as item (item.href)}
+			{#each secondaryItems as item (item.href)}
 				{@render navLink(item, page.url.pathname === item.href)}
 			{/each}
 			<li>

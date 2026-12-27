@@ -6,6 +6,7 @@ import Button from '#lib/ui/Button.svelte'
 import Field from '#lib/ui/Field.svelte'
 import FormError from '#lib/ui/FormError.svelte'
 import Input from '#lib/ui/Input.svelte'
+import { goto } from '$app/navigation'
 
 let name = $state('')
 let email = $state('')
@@ -18,7 +19,7 @@ async function submit(event: Event) {
 	event.preventDefault()
 	error = ''
 	loading = true
-	const { error: authFailure } = await authClient.signUp.email({
+	const { data: signUp, error: authFailure } = await authClient.signUp.email({
 		name,
 		email,
 		password,
@@ -27,6 +28,10 @@ async function submit(event: Event) {
 	loading = false
 	if (authFailure) {
 		error = authError(authFailure, 'Sign up failed')
+		return
+	}
+	if (signUp?.token) {
+		await goto('/dashboard')
 		return
 	}
 	sent = true
