@@ -17,7 +17,7 @@ let {
 
 <div class="flex flex-col items-center justify-center px-6 py-16 text-center">
 	{#if icon}
-		{@const Icon = icon}
+		{const Icon = $derived(icon)}
 		<span class="mb-4 text-faint"><Icon class="h-7 w-7" /></span>
 	{/if}
 	<p class="text-sm font-medium text-ink">{title}</p>

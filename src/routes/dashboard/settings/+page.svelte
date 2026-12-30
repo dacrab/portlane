@@ -40,7 +40,7 @@ $effect(() => {
 				</div>
 			</div>
 
-			<form method="POST" action="?/update_profile" use:enhance class="space-y-4">
+			<form method="POST" action="?/update_profile" {@attach enhance()} class="space-y-4">
 				<Field label="Full name" for="name">
 					<Input id="name" name="name" type="text" required value={data.profile?.name ?? ''} />
 				</Field>
@@ -58,7 +58,7 @@ $effect(() => {
 				Use at least {PASSWORD_MIN_LENGTH} characters. Changing it signs out other sessions.
 			</p>
 
-			<form method="POST" action="?/change_password" use:enhance class="space-y-4">
+			<form method="POST" action="?/change_password" {@attach enhance()} class="space-y-4">
 				<Field label="Current password" for="current-password">
 					<Input
 						id="current-password"
@@ -99,7 +99,7 @@ $effect(() => {
 		<p class="text-[13px] leading-relaxed text-muted">
 			Permanently removes your account, projects, files, and invoices. This cannot be undone.
 		</p>
-		<form method="POST" action="?/delete_account" use:enhance class="mt-4">
+		<form method="POST" action="?/delete_account" {@attach enhance()} class="mt-4">
 			<Button
 				type="button"
 				variant="danger"

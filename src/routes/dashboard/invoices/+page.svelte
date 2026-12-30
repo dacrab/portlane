@@ -75,7 +75,7 @@ const stats = $derived({
 			<form
 				method="POST"
 				action="?/create"
-				use:enhance={toastEnhance({
+				{@attach enhance(toastEnhance({
 					successMsg: 'Invoice created',
 					errorMsg: 'Failed to create invoice',
 					beforeUpdate: () => {
@@ -83,7 +83,7 @@ const stats = $derived({
 						selectedProject = ''
 						selectedClient = ''
 					},
-				})}
+				}))}
 				class="grid gap-4 sm:grid-cols-2"
 			>
 				<Field label="Project">
@@ -164,7 +164,7 @@ const stats = $derived({
 								id="invoice-status-{invoice.id}"
 								method="POST"
 								action="?/update_status"
-								use:enhance={toastEnhance({ successMsg: 'Status updated' })}
+								{@attach enhance(toastEnhance({ successMsg: 'Status updated' }))}
 							>
 								<input type="hidden" name="id" value={invoice.id} />
 								<Select
@@ -193,10 +193,10 @@ const stats = $derived({
 						<form
 							method="POST"
 							action="?/delete"
-							use:enhance={toastEnhance({
+							{@attach enhance(toastEnhance({
 								successMsg: 'Invoice deleted',
 								errorMsg: 'Delete failed',
-							})}
+							}))}
 						>
 							<input type="hidden" name="id" value={invoice.id} />
 							<IconButton
