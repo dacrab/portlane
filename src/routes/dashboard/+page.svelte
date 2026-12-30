@@ -161,7 +161,7 @@ const today = $derived(
 			{:else}
 				<ul class="divide-y divide-line">
 					{#each data.projects as project (project.id)}
-						{@const overdue = isProjectOverdue(project)}
+						{const overdue = $derived(isProjectOverdue(project))}
 						<li>
 							<a
 								href="/dashboard/projects/{project.id}"

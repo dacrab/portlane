@@ -205,7 +205,7 @@ function exportTime() {
 				id="status-form"
 				method="POST"
 				action={formAction('update_status')}
-				use:enhance={toastEnhance({ successMsg: 'Status updated' })}
+				{@attach enhance(toastEnhance({ successMsg: 'Status updated' }))}
 			>
 				<div class="w-36">
 					<Select
@@ -220,7 +220,7 @@ function exportTime() {
 				<IconLinkRegular class="h-3.5 w-3.5" />
 				Portal link
 			</Button>
-			<form id="delete-project-form" method="POST" action={formAction('delete_project')} use:enhance={toastEnhance()}>
+			<form id="delete-project-form" method="POST" action={formAction('delete_project')} {@attach enhance(toastEnhance())}>
 				<IconButton
 					label="Delete project"
 					onclick={(event: MouseEvent) =>
@@ -252,7 +252,7 @@ function exportTime() {
 					{#each milestones as milestone, index (milestone.id)}
 						<li class="flex items-center gap-3 px-6 py-3">
 							{#if isOwner}
-								<form method="POST" action={formAction('toggle_milestone')} use:enhance={toastEnhance()}>
+								<form method="POST" action={formAction('toggle_milestone')} {@attach enhance(toastEnhance())}>
 									<input type="hidden" name="id" value={milestone.id} />
 									<button type="submit" class="flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-raised" aria-label={milestone.completed ? 'Mark incomplete' : 'Mark complete'}>
 										{#if milestone.completed}
@@ -293,12 +293,12 @@ function exportTime() {
 				<form
 					method="POST"
 					action={formAction('add_milestone')}
-					use:enhance={toastEnhance({
+					{@attach enhance(toastEnhance({
 						successMsg: 'Milestone added',
 						beforeUpdate: () => {
 							milestoneName = ''
 						},
-					})}
+					}))}
 					class="flex gap-2 border-t border-line px-6 py-3"
 				>
 					<Input name="name" bind:value={milestoneName} required placeholder="Add a milestone" />
@@ -333,13 +333,13 @@ function exportTime() {
 				<form
 					method="POST"
 					action={formAction('log_time')}
-					use:enhance={toastEnhance({
+					{@attach enhance(toastEnhance({
 						successMsg: 'Time logged',
 						beforeUpdate: () => {
 							minutes = ''
 							timeDescription = ''
 						},
-					})}
+					}))}
 					class="flex gap-2 border-t border-line px-6 py-3"
 				>
 					<div class="min-w-0 flex-1">
@@ -372,7 +372,7 @@ function exportTime() {
 			{:else}
 				<ul class="max-h-96 space-y-4 overflow-y-auto px-6 py-5 scroll-thin">
 					{#each comments as item (item.id)}
-						{@const mine = item.authorId === currentUserId}
+						{const mine = $derived(item.authorId === currentUserId)}
 						<li class="flex items-start gap-3 {mine ? 'flex-row-reverse' : ''}">
 							<Avatar name={item.name} size={7} />
 							<div class="max-w-[85%] {mine ? 'text-right' : ''}">
@@ -391,12 +391,12 @@ function exportTime() {
 			<form
 				method="POST"
 				action={formAction('comment')}
-				use:enhance={toastEnhance({
+				{@attach enhance(toastEnhance({
 					successMsg: 'Comment posted',
 					beforeUpdate: () => {
 						comment = ''
 					},
-				})}
+				}))}
 				class="flex gap-2 border-t border-line px-6 py-3"
 			>
 				<Input name="body" bind:value={comment} required placeholder={isOwner ? 'Write a comment' : 'Write a message'} />
@@ -410,8 +410,8 @@ function exportTime() {
 			<Section title="Invoices" flush>
 				<ul class="divide-y divide-line">
 					{#each invoices as invoice (invoice.id)}
-						{@const overdue = isInvoiceOverdue(invoice)}
-						{@const payable = !isOwner && (invoice.status === 'sent' || invoice.status === 'overdue')}
+						{const overdue = $derived(isInvoiceOverdue(invoice))}
+						{const payable = $derived(!isOwner && (invoice.status === 'sent' || invoice.status === 'overdue'))}
 						<li class="flex items-center gap-3 px-6 py-3.5">
 							<div class="min-w-0 flex-1">
 								<p class="tabular text-[13px] font-medium text-ink">
@@ -423,7 +423,7 @@ function exportTime() {
 							</div>
 
 							{#if payable}
-								<form method="POST" action={formAction('checkout')} use:enhance={checkoutEnhance()}>
+								<form method="POST" action={formAction('checkout')} {@attach enhance(checkoutEnhance())}>
 									<input type="hidden" name="invoiceId" value={invoice.id} />
 									<Button type="submit" size="sm">Pay</Button>
 								</form>
@@ -456,7 +456,7 @@ function exportTime() {
 								<IconDownloadSimpleRegular class="h-4 w-4" />
 							</IconButton>
 							{#if isOwner}
-								<form method="POST" action={formAction('delete_file')} use:enhance={toastEnhance()}>
+								<form method="POST" action={formAction('delete_file')} {@attach enhance(toastEnhance())}>
 									<input type="hidden" name="id" value={file.id} />
 									<IconButton
 										label="Delete {file.name}"
@@ -476,7 +476,7 @@ function exportTime() {
 				method="POST"
 				action={formAction('upload_file')}
 				enctype="multipart/form-data"
-				use:enhance={toastEnhance({ successMsg: 'File uploaded' })}
+				{@attach enhance(toastEnhance({ successMsg: 'File uploaded' }))}
 				class="border-t border-line px-6 py-3"
 			>
 				<label class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-accent transition-colors hover:text-accent-hover">
@@ -497,7 +497,7 @@ function exportTime() {
 							<li class="flex items-center gap-3 px-6 py-3">
 								<Avatar name={client.name} size={7} />
 								<span class="min-w-0 flex-1 truncate text-[13px] text-body">{client.name}</span>
-								<form method="POST" action={formAction('remove_client')} use:enhance={toastEnhance()}>
+								<form method="POST" action={formAction('remove_client')} {@attach enhance(toastEnhance())}>
 									<input type="hidden" name="client_id" value={client.id} />
 									<IconButton
 										label="Remove {client.name}"
@@ -515,7 +515,7 @@ function exportTime() {
 				<form
 					method="POST"
 					action={formAction('invite_client')}
-					use:enhance={toastEnhance({
+					{@attach enhance(toastEnhance({
 						errorMsg: 'Invitation failed',
 						onStart: () => {
 							inviting = true
@@ -540,7 +540,7 @@ function exportTime() {
 								})
 							}
 						},
-					})}
+					}))}
 					class="flex gap-2 border-t border-line px-6 py-3"
 				>
 					<Input name="email" type="email" bind:value={inviteEmail} required placeholder="client@email.com" disabled={inviting} />
@@ -577,7 +577,7 @@ function exportTime() {
 				<form
 					method="POST"
 					action={formAction('save_note')}
-					use:enhance={toastEnhance({ successMsg: 'Note saved' })}
+					{@attach enhance(toastEnhance({ successMsg: 'Note saved' }))}
 					class="space-y-3"
 				>
 					<Textarea name="body" bind:value={noteBody} rows={5} placeholder="Only you can see this." />
@@ -594,12 +594,12 @@ function exportTime() {
 				<form
 					method="POST"
 					action={formAction('approve')}
-					use:enhance={toastEnhance({
+					{@attach enhance(toastEnhance({
 						successMsg: 'Response sent',
 						beforeUpdate: () => {
 							approvalNote = ''
 						},
-					})}
+					}))}
 					class="mt-4 space-y-3"
 				>
 					<Textarea bind:value={approvalNote} name="note" rows={3} placeholder="Optional note" />

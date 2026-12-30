@@ -61,7 +61,7 @@ function progress(project: (typeof items)[number]) {
 	<form
 		method="POST"
 		action="?/create"
-		use:enhance={toastEnhance({
+		{@attach enhance(toastEnhance({
 			errorMsg: 'Could not create project',
 			onStart: () => {
 				creating = true
@@ -69,7 +69,7 @@ function progress(project: (typeof items)[number]) {
 			onFinish: () => {
 				creating = false
 			},
-		})}
+		}))}
 		class="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6"
 	>
 		<Field label="Project name" for="project-name">
@@ -141,8 +141,8 @@ function progress(project: (typeof items)[number]) {
 
 			<ul class="divide-y divide-line">
 				{#each visible as project (project.id)}
-					{@const pct = progress(project)}
-					{@const overdue = isProjectOverdue(project)}
+					{const pct = $derived(progress(project))}
+					{const overdue = $derived(isProjectOverdue(project))}
 					<li>
 						<a
 							href="/dashboard/projects/{project.id}"
