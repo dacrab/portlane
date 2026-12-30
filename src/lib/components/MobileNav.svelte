@@ -8,7 +8,7 @@ let { unreadComments = 0 }: { unreadComments?: number } = $props()
 <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
 	<ul class="flex">
 		{#each navItems as item (item.href)}
-			{@const active = isNavActive(page.url.pathname, item.href)}
+			{const active = $derived(isNavActive(page.url.pathname, item.href))}
 			<li class="flex-1">
 				<a
 					href={item.href}
